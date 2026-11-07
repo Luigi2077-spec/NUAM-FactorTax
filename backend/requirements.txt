@@ -1,0 +1,11 @@
+# Python 3.10 o superior. Django 5.2 es versión LTS.
+Django>=5.2,<5.3
+djangorestframework>=3.15,<4
+djangorestframework-simplejwt>=5.3,<6
+django-cors-headers>=4.4,<5
+psycopg[binary]>=3.2,<4
+pymongo>=4.8,<5
+redis>=5.0,<6
+python-dotenv>=1.0,<2
+pytest>=8,<9
+pytest-django>=4.9,<5

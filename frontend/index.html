@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototipo FactorTax</title>
+<style>
+  :root {
+    --primario: #172b3d;
+    --secundario: #446071;
+    --fondo: #f5f8fa;
+    --superficie: #ffffff;
+    --texto: #172b3d;
+    --texto-suave: #526375;
+    --borde: #c4d0d8;
+    --acento: #2e7d6b;
+    --error: #b3261e;
+    --ok: #2e7d32;
+    --radio: 6px;
+    --fuente: Arial, Helvetica, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: var(--fuente); color: var(--texto); background: var(--fondo); }
+  header { background: var(--primario); color: #fff; padding: 14px 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  header h1 { font-size: 18px; margin: 0; }
+  header .usuario { font-size: 13px; opacity: .85; }
+  nav { background: var(--superficie); border-bottom: 1px solid var(--borde); padding: 8px 16px; display: flex; gap: 6px; overflow-x: auto; white-space: nowrap; }
+  nav button { border: 1px solid transparent; background: none; padding: 8px 12px; border-radius: var(--radio); cursor: pointer; color: var(--secundario); font: inherit; font-size: 14px; }
+  nav button.activo { background: var(--primario); color: #fff; }
+  nav button:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid var(--acento); outline-offset: 2px; }
+  main { padding: 16px; max-width: 1100px; margin: 0 auto; }
+  section.pantalla { display: none; }
+  section.pantalla.activa { display: block; }
+  h2 { font-size: 20px; margin: 8px 0 4px; }
+  .descripcion { color: var(--texto-suave); font-size: 14px; margin: 0 0 16px; }
+  .tarjeta { background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--radio); padding: 16px; margin-bottom: 16px; }
+  .grid-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+  label { display: block; font-size: 13px; color: var(--texto-suave); margin-bottom: 4px; }
+  input, select { width: 100%; padding: 9px 10px; border: 1px solid var(--borde); border-radius: var(--radio); font: inherit; font-size: 14px; background: #fff; }
+  .btn { display: inline-block; padding: 10px 16px; border-radius: var(--radio); border: 1px solid var(--primario); background: var(--primario); color: #fff; font: inherit; font-size: 14px; cursor: pointer; text-decoration: none; }
+  .btn.secundario { background: #fff; color: var(--primario); }
+  .btn.peligro { background: var(--error); border-color: var(--error); }
+  .acciones { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
+  .filtros { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; align-items: end; }
+  .tabla-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; min-width: 640px; }
+  th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--borde); }
+  th { color: var(--texto-suave); font-weight: 600; font-size: 13px; background: var(--fondo); }
+  .badge { display: inline-block; padding: 3px 8px; border-radius: 10px; font-size: 12px; font-weight: 600; }
+  .b-manual { background: #e3ecf5; color: var(--primario); }
+  .b-archivo { background: #e5f4ef; color: var(--acento); }
+  .b-sistema { background: #efefef; color: var(--texto-suave); }
+  .tabs { display: flex; gap: 4px; border-bottom: 2px solid var(--borde); margin-bottom: 16px; overflow-x: auto; }
+  .tabs button { border: none; background: none; padding: 10px 14px; cursor: pointer; font: inherit; color: var(--texto-suave); border-bottom: 3px solid transparent; margin-bottom: -2px; white-space: nowrap; }
+  .tabs button.activo { color: var(--primario); border-bottom-color: var(--primario); font-weight: 600; }
+  .campos-29 { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+  .estado { padding: 10px 12px; border-radius: var(--radio); font-size: 14px; margin-top: 12px; }
+  .estado.ok { background: #e8f5e9; color: var(--ok); }
+  .estado.error { background: #fdecea; color: var(--error); }
+  .muted { color: var(--texto-suave); font-size: 13px; }
+  .muestra { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+  .muestra .color { width: 64px; height: 44px; border-radius: var(--radio); border: 1px solid var(--borde); }
+  .tipografia h3 { margin: 0; }
+  .tipografia p { margin: 4px 0 12px; }
+  .login-caja { max-width: 380px; margin: 24px auto; }
+  @media (max-width: 600px) {
+    main { padding: 12px; }
+    h2 { font-size: 18px; }
+    .campos-29 { grid-template-columns: 1fr 1fr; }
+    .acciones .btn { flex: 1 1 100%; text-align: center; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>FactorTax · Mantenedor de calificaciones tributarias</h1>
+  <span class="usuario">Corredor de bolsa (demo)</span>
+</header>
+
+<nav id="nav">
+  <button data-pantalla="login" class="activo">Login</button>
+  <button data-pantalla="mantenedor">Mantenedor</button>
+  <button data-pantalla="ingreso">Ingreso</button>
+  <button data-pantalla="carga">Carga masiva</button>
+  <button data-pantalla="estilo">Guía de estilo</button>
+</nav>
+
+<main>
+
+  <!-- 1. LOGIN -->
+  <section class="pantalla activa" id="login">
+    <h2>Iniciar sesión</h2>
+    <p class="descripcion">Acceso según rol. Ver sección de autenticación del informe (3.1).</p>
+    <div class="tarjeta login-caja">
+      <div class="grid-form" style="grid-template-columns: 1fr;">
+        <div><label for="u">RUT o correo</label><input id="u" placeholder="ej. corredor@correo.cl"></div>
+        <div><label for="p">Contraseña</label><input id="p" type="password"></div>
+      </div>
+      <div class="acciones"><button class="btn" id="btn-login">Ingresar</button></div>
+      <div id="login-msg" class="estado error" hidden>Credenciales inválidas. Tras 3 intentos fallidos la cuenta se bloquea temporalmente.</div>
+    </div>
+  </section>
+
+  <!-- 2. MANTENEDOR -->
+  <section class="pantalla" id="mantenedor">
+    <h2>Mantenedor de calificaciones</h2>
+    <p class="descripcion">Responde a HU01 (filtros) y HU11 (columna de origen). Datos de ejemplo.</p>
+    <div class="tarjeta">
+      <div class="filtros">
+        <div><label for="f-mercado">Mercado</label>
+          <select id="f-mercado"><option>Todos</option><option>Acciones</option><option>CFI</option><option>Fondos mutuos</option></select></div>
+        <div><label for="f-origen">Origen</label>
+          <select id="f-origen"><option>Todos</option><option>Manual</option><option>Archivo</option><option>Sistema</option></select></div>
+        <div><label for="f-periodo">Periodo comercial</label><input id="f-periodo" value="2026"></div>
+        <div><button class="btn secundario" style="width:100%">Aplicar filtros</button></div>
+      </div>
+    </div>
+    <div class="acciones" style="margin:0 0 12px;">
+      <button class="btn" data-ir="ingreso">+ Ingresar calificación</button>
+      <button class="btn secundario" data-ir="carga">Carga masiva CSV</button>
+    </div>
+    <div class="tarjeta tabla-wrap" style="padding:0;">
+      <table>
+        <thead>
+          <tr><th>Instrumento</th><th>Mercado</th><th>Ejercicio</th><th>Fecha de pago</th><th>Dividendo</th><th>Origen</th><th>Última modificación</th><th>Acciones</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>ABC-A</td><td>Acciones</td><td>2026</td><td>15-03-2026</td><td>1.250.000</td><td><span class="badge b-manual">Manual</span></td><td>12-10-2026</td><td><button class="btn secundario">Modificar</button> <button class="btn peligro">Eliminar</button></td></tr>
+          <tr><td>XYZ-F</td><td>Fondos mutuos</td><td>2026</td><td>30-06-2026</td><td>480.000</td><td><span class="badge b-archivo">Archivo</span></td><td>—</td><td><button class="btn secundario">Modificar</button> <button class="btn peligro">Eliminar</button></td></tr>
+          <tr><td>DEF-C</td><td>CFI</td><td>2025</td><td>10-01-2026</td><td>95.000</td><td><span class="badge b-sistema">Sistema</span></td><td>—</td><td><button class="btn secundario">Modificar</button> <button class="btn peligro">Eliminar</button></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="muted">Las calificaciones con origen "Corredor" aparecen primero, según la regla de predominancia local (RF09).</p>
+  </section>
+
+  <!-- 3. INGRESO (con pestañas) -->
+  <section class="pantalla" id="ingreso">
+    <h2>Ingresar calificación</h2>
+    <p class="descripcion">HU02, HU03, HU04 y HU05. Completa los datos básicos, luego los montos o los factores.</p>
+    <div class="tabs" role="tablist">
+      <button class="activo" data-tab="t-datos">1. Datos básicos</button>
+      <button data-tab="t-montos">2. Montos (29)</button>
+      <button data-tab="t-factores">3. Factores (29)</button>
+    </div>
+
+    <div class="tab-panel" id="t-datos">
+      <div class="tarjeta">
+        <div class="grid-form">
+          <div><label>Mercado</label><select><option>Acciones</option><option>CFI</option><option>Fondos mutuos</option></select></div>
+          <div><label>Instrumento (nemo)</label><input value="ABC-A"></div>
+          <div><label>Secuencia del evento</label><input type="number" value="1"></div>
+          <div><label>Año</label><input type="number" value="2026"></div>
+          <div><label>Fecha de pago</label><input type="date" value="2026-03-15"></div>
+          <div><label>Dividendo</label><input type="number" value="1250000"></div>
+          <div><label>Valor histórico</label><input type="number" value="0"></div>
+          <div><label>Descripción</label><input value="Dividendo abril"></div>
+          <div><label><input type="checkbox" style="width:auto"> Acogido a ISFUT</label></div>
+        </div>
+        <div class="acciones"><button class="btn" data-tab-ir="t-montos">Guardar datos y continuar</button></div>
+      </div>
+    </div>
+
+    <div class="tab-panel" id="t-montos" hidden>
+      <div class="tarjeta">
+        <p class="muted">Ingresa los montos del certificado. El sistema calcula los factores a partir de estos valores.</p>
+        <div class="campos-29" id="grid-montos"></div>
+        <div class="acciones"><button class="btn" id="btn-calcular">Calcular factores</button></div>
+        <div id="msg-calc" class="estado ok" hidden></div>
+      </div>
+    </div>
+
+    <div class="tab-panel" id="t-factores" hidden>
+      <div class="tarjeta">
+        <p class="muted">Puedes editar los factores manualmente. La suma de los factores 8 al 16 no puede superar 1.</p>
+        <div class="campos-29" id="grid-factores"></div>
+        <div id="msg-suma" class="estado ok">Suma factores 8 al 16: 0.0000 ✔</div>
+        <div class="acciones"><button class="btn" id="btn-guardar">Guardar calificación</button></div>
+        <div id="msg-guardar" class="estado ok" hidden>Calificación guardada. Quedó registrada en la bitácora.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. CARGA MASIVA -->
+  <section class="pantalla" id="carga">
+    <h2>Carga masiva por archivo CSV</h2>
+    <p class="descripcion">HU07, HU08, HU09 y HU10. Revisa la previsualización antes de confirmar.</p>
+    <div class="tarjeta">
+      <div class="grid-form" style="grid-template-columns: 1fr;">
+        <div>
+          <label for="tipo-carga">Tipo de carga</label>
+          <select id="tipo-carga"><option>Factores</option><option>Montos</option></select>
+        </div>
+        <div>
+          <label for="archivo">Archivo CSV (solo texto plano, sin comprimir)</label>
+          <input id="archivo" type="file" accept=".csv">
+        </div>
+      </div>
+      <div class="acciones"><button class="btn secundario" id="btn-previsualizar">Previsualizar</button></div>
+    </div>
+    <div class="tarjeta" id="bloque-preview" hidden>
+      <h3 style="margin-top:0">Previsualización (ejemplo)</h3>
+      <div class="tabla-wrap">
+        <table>
+          <thead><tr><th>Fila</th><th>Instrumento</th><th>Ejercicio</th><th>Estado</th><th>Acción</th></tr></thead>
+          <tbody>
+            <tr><td>2</td><td>ABC-A</td><td>2026</td><td><span class="badge b-archivo">Válido</span></td><td>Actualizar (llave existente)</td></tr>
+            <tr><td>3</td><td>GHI-B</td><td>2026</td><td><span class="badge b-archivo">Válido</span></td><td>Insertar (llave nueva)</td></tr>
+            <tr><td>4</td><td>JKL-D</td><td>2026</td><td><span class="badge" style="background:#fdecea;color:#b3261e">Error: suma &gt; 1</span></td><td>No se carga</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="muted">Válidos: 2 · Con error: 1</p>
+      <div class="acciones"><button class="btn" id="btn-confirmar">Confirmar carga</button></div>
+      <div id="msg-carga" class="estado ok" hidden>Carga confirmada: 2 insertadas o actualizadas, 1 con error.</div>
+    </div>
+  </section>
+
+  <!-- 5. GUÍA DE ESTILO -->
+  <section class="pantalla" id="estilo">
+    <h2>Guía de estilo</h2>
+    <p class="descripcion">Guía de estilo (PI, sección 4.6): colores, tipografía y componentes usados en todas las pantallas.</p>
+    <div class="tarjeta">
+      <h3 style="margin-top:0">Colores</h3>
+      <div class="muestra">
+        <div><div class="color" style="background:#172b3d"></div><span class="muted">Primario #172b3d</span></div>
+        <div><div class="color" style="background:#446071"></div><span class="muted">Secundario #446071</span></div>
+        <div><div class="color" style="background:#f5f8fa"></div><span class="muted">Fondo #f5f8fa</span></div>
+        <div><div class="color" style="background:#2e7d6b"></div><span class="muted">Acento #2e7d6b</span></div>
+        <div><div class="color" style="background:#b3261e"></div><span class="muted">Error #b3261e</span></div>
+      </div>
+    </div>
+    <div class="tarjeta tipografia">
+      <h3 style="margin-top:0">Tipografía</h3>
+      <h2>Título de sección (20 px)</h2>
+      <p>Texto de cuerpo (14 px). Arial, color primario.</p>
+      <p class="muted">Texto de apoyo (13 px), color secundario.</p>
+    </div>
+    <div class="tarjeta">
+      <h3 style="margin-top:0">Componentes</h3>
+      <div class="acciones" style="margin-top:0">
+        <button class="btn">Principal</button>
+        <button class="btn secundario">Secundario</button>
+        <button class="btn peligro">Eliminar</button>
+      </div>
+      <div style="margin-top:12px;" class="muestra">
+        <span class="badge b-manual">Manual</span>
+        <span class="badge b-archivo">Archivo</span>
+        <span class="badge b-sistema">Sistema</span>
+      </div>
+      <div class="estado ok">Mensaje de éxito</div>
+      <div class="estado error">Mensaje de error</div>
+    </div>
+  </section>
+
+</main>
+
+<script>
+  // Navegación entre pantallas
+  function irA(id) {
+    document.querySelectorAll('.pantalla').forEach(s => s.classList.toggle('activa', s.id === id));
+    document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('activo', b.dataset.pantalla === id));
+    window.scrollTo(0, 0);
+  }
+  document.querySelectorAll('#nav button').forEach(b => b.addEventListener('click', () => irA(b.dataset.pantalla)));
+  document.querySelectorAll('[data-ir]').forEach(b => b.addEventListener('click', () => irA(b.dataset.ir)));
+
+  // Pestañas de ingreso
+  function activarTab(id) {
+    document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('activo', b.dataset.tab === id));
+    document.querySelectorAll('.tab-panel').forEach(p => p.hidden = p.id !== id);
+  }
+  document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => activarTab(b.dataset.tab)));
+  document.querySelectorAll('[data-tab-ir]').forEach(b => b.addEventListener('click', () => activarTab(b.dataset.tabIr)));
+
+  // Login (demo: cualquier entrada no vacía entra)
+  document.getElementById('btn-login').addEventListener('click', () => {
+    const u = document.getElementById('u').value.trim();
+    const p = document.getElementById('p').value;
+    const msg = document.getElementById('login-msg');
+    if (!u || !p) { msg.hidden = false; return; }
+    msg.hidden = true;
+    irA('mantenedor');
+  });
+
+  // Campos de montos y factores: factores 8 a 36 (29 campos)
+  const IDS = Array.from({ length: 29 }, (_, i) => i + 8);
+  const gm = document.getElementById('grid-montos');
+  const gf = document.getElementById('grid-factores');
+  IDS.forEach(n => {
+    gm.insertAdjacentHTML('beforeend', `<div><label for="m${n}">Monto ${n}</label><input id="m${n}" type="number" step="0.0001" value="0"></div>`);
+    gf.insertAdjacentHTML('beforeend', `<div><label for="f${n}">Factor ${n}</label><input id="f${n}" type="number" step="0.00000001" value="0"></div>`);
+  });
+
+  // Suma de factores 8 a 16 y validación (límite 1)
+  function validarSuma() {
+    let suma = 0;
+    for (let n = 8; n <= 16; n++) suma += parseFloat(document.getElementById('f' + n).value || 0);
+    suma = Math.round(suma * 1e8) / 1e8; // redondeo a 8 decimales antes de comparar
+    const div = document.getElementById('msg-suma');
+    const ok = suma <= 1;
+    div.className = 'estado ' + (ok ? 'ok' : 'error');
+    div.textContent = `Suma factores 8 al 16: ${suma.toFixed(8)} ${ok ? '✔' : '✖ supera el límite de 1'}`;
+    document.getElementById('btn-guardar').disabled = !ok;
+    return ok;
+  }
+  gf.addEventListener('input', validarSuma);
+
+  // Cálculo de ejemplo: el factor es la proporción de cada monto sobre el total (demostración visual, no la fórmula del motor)
+  document.getElementById('btn-calcular').addEventListener('click', () => {
+    const montos = IDS.map(n => parseFloat(document.getElementById('m' + n).value || 0));
+    const total = montos.reduce((a, b) => a + b, 0) || 1;
+    IDS.forEach((n, i) => { document.getElementById('f' + n).value = (montos[i] / total).toFixed(8); });
+    const msg = document.getElementById('msg-calc');
+    msg.hidden = false;
+    msg.textContent = 'Factores calculados. Revisa la pestaña Factores antes de guardar.';
+    validarSuma();
+    activarTab('t-factores');
+  });
+
+  document.getElementById('btn-guardar').addEventListener('click', () => {
+    if (!validarSuma()) return;
+    document.getElementById('msg-guardar').hidden = false;
+  });
+
+  // Carga masiva (demo)
+  document.getElementById('btn-previsualizar').addEventListener('click', () => {
+    document.getElementById('bloque-preview').hidden = false;
+  });
+  document.getElementById('btn-confirmar').addEventListener('click', () => {
+    document.getElementById('msg-carga').hidden = false;
+  });
+</script>
+</body>
+</html>
