@@ -10,33 +10,44 @@ Todas las rutas se encuentran bajo /api/auth/.
 
 from django.urls import path
 
-from rest_framework_simplejwt.views import (
-    TokenObtainPairView,
-    TokenRefreshView,
-)
+from rest_framework_simplejwt.views import TokenRefreshView
 
-from apps.cuentas.views import LogoutView
+from apps.cuentas.views import (
+    LoginProtegidoView,
+    LogoutView,
+    CrearUsuarioView,
+    CambiarPasswordView,
+)
 
 
 urlpatterns = [
-    # Autenticación mediante correo y contraseña.
     path(
         "login/",
-        TokenObtainPairView.as_view(),
+        LoginProtegidoView.as_view(),
         name="auth-login",
     ),
 
-    # Renovación y rotación de tokens JWT.
     path(
         "refresh/",
         TokenRefreshView.as_view(),
         name="auth-refresh",
     ),
 
-    # Cierre de sesión e invalidación del refresh token.
     path(
         "logout/",
         LogoutView.as_view(),
         name="auth-logout",
+    ),
+
+    path(
+        "usuarios/",
+        CrearUsuarioView.as_view(),
+        name="auth-crear-usuario",
+    ),
+
+    path(
+        "cambiar-password/",
+        CambiarPasswordView.as_view(),
+        name="auth-cambiar-password",
     ),
 ]

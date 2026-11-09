@@ -100,20 +100,31 @@ REDIS = {
 # --- Usuarios y contraseñas ---
 AUTH_USER_MODEL = "cuentas.Usuario"
 
+
 AUTH_PASSWORD_VALIDATORS = [
     {
         "NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator",
-        "OPTIONS": {"user_attributes": ("email", "nombre", "rut")},
+        "OPTIONS": {
+            "user_attributes": ("email", "nombre", "rut"),
+        },
     },
     {
         "NAME": "django.contrib.auth.password_validation.MinimumLengthValidator",
-        "OPTIONS": {"min_length": 12},
+        "OPTIONS": {
+            "min_length": 12,
+        },
     },
-    {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
-    {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
-    # TODO (módulo Seguridad): agregar validador propio de complejidad
-    # (mayúscula, minúscula, número y símbolo). Ver docs/contratos/01_seguridad_jorge.md
+    {
+        "NAME": "django.contrib.auth.password_validation.CommonPasswordValidator",
+    },
+    {
+        "NAME": "django.contrib.auth.password_validation.NumericPasswordValidator",
+    },
+    {
+        "NAME": "apps.cuentas.validators.ComplejidadPasswordValidator",
+    },
 ]
+
 
 # --- API REST ---
 REST_FRAMEWORK = {
