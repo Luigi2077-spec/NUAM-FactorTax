@@ -1,8 +1,9 @@
 """
 Endpoints del módulo de cargas masivas.
 
-POST /api/cargas/previsualizar/
-POST /api/cargas/confirmar/
+Rutas:
+- POST /api/cargas/previsualizar/
+- POST /api/cargas/confirmar/
 """
 
 import csv
@@ -22,6 +23,11 @@ from apps.calificaciones.models import (
     CalificacionTributaria,
     Instrumento,
 )
+from apps.calificaciones.motor import (
+    ErrorDeCalculo,
+    calcular_factores,
+    validar_suma,
+)
 from apps.cuentas.permisos import EsCorredor
 
 from .models import CargaArchivo
@@ -39,12 +45,15 @@ from .validacion import (
     validar_archivo,
     validar_columnas,
     validar_nemo,
-    validar_suma_factores,
 )
 
 
 MAXIMO_FILAS = 50000
-TIPOS_PERMITIDOS = ("FACTOR", "MONTO")
+
+TIPOS_PERMITIDOS = (
+    "FACTOR",
+    "MONTO",
+)
 
 
 def _convertir_entero(valor, campo):
@@ -53,7 +62,9 @@ def _convertir_entero(valor, campo):
     """
 
     try:
-        numero = int(str(valor).strip())
+        numero = int(
+            str(valor).strip()
+        )
     except (TypeError, ValueError) as error:
         raise ErrorDeFila(
             f"{campo} debe ser un número entero"
@@ -69,12 +80,18 @@ def _convertir_entero(valor, campo):
 
 def _convertir_decimal(valor, campo):
     """
-    Convierte un valor CSV a Decimal finito.
+    Convierte un valor CSV a Decimal exacto y finito.
     """
 
     try:
-        numero = Decimal(str(valor).strip())
-    except (InvalidOperation, TypeError, ValueError) as error:
+        numero = Decimal(
+            str(valor).strip()
+        )
+    except (
+        InvalidOperation,
+        TypeError,
+        ValueError,
+    ) as error:
         raise ErrorDeFila(
             f"{campo} debe ser un número válido"
         ) from error
@@ -89,11 +106,13 @@ def _convertir_decimal(valor, campo):
 
 def _convertir_fecha(valor):
     """
-    Convierte una fecha ISO YYYY-MM-DD.
+    Convierte una fecha ISO con formato YYYY-MM-DD.
     """
 
     try:
-        return date.fromisoformat(str(valor).strip())
+        return date.fromisoformat(
+            str(valor).strip()
+        )
     except (TypeError, ValueError) as error:
         raise ErrorDeFila(
             "fecha_pago debe usar el formato YYYY-MM-DD"
@@ -119,12 +138,92 @@ def _buscar_instrumento(fila):
         ) from error
 
 
+def _extraer_factores(fila):
+    """
+    Extrae factor_8 hasta factor_36 usando Decimal.
+
+    También delega la regla de suma al motor.
+    """
+
+    factores = {}
+
+    for numero in range(8, 37):
+        columna = f"factor_{numero}"
+
+        valor = _convertir_decimal(
+            fila.get(columna),
+            columna,
+        )
+
+        if valor < 0 or valor > 1:
+            raise ErrorDeFila(
+                f"{columna} debe estar entre 0 y 1"
+            )
+
+        factores[numero] = valor
+        fila[columna] = str(valor)
+
+    try:
+        validar_suma(factores)
+    except ErrorDeCalculo as error:
+        raise ErrorDeFila(
+            str(error)
+        ) from error
+
+    return factores
+
+
+def _extraer_montos_y_calcular_factores(fila):
+    """
+    Extrae monto_8 hasta monto_36 y calcula los factores.
+
+    Esta validación ocurre durante la vista previa.
+
+    Si los montos son inválidos, negativos o suman cero,
+    la fila queda con error y no llega a la confirmación.
+    """
+
+    montos = {}
+
+    for numero in range(8, 37):
+        columna = f"monto_{numero}"
+
+        valor = _convertir_decimal(
+            fila.get(columna),
+            columna,
+        )
+
+        if valor < 0:
+            raise ErrorDeFila(
+                f"{columna} no puede ser negativo"
+            )
+
+        montos[numero] = valor
+        fila[columna] = str(valor)
+
+    try:
+        factores_calculados = calcular_factores(
+            montos
+        )
+
+        validar_suma(
+            factores_calculados
+        )
+
+    except ErrorDeCalculo as error:
+        raise ErrorDeFila(
+            str(error)
+        ) from error
+
+    return montos, factores_calculados
+
+
 def _validar_fila(fila_original, tipo, usuario):
     """
     Valida y normaliza una fila del archivo.
 
-    Los errores de esta función afectan solamente
-    a la fila correspondiente.
+    Los errores lanzados por esta función afectan
+    solamente a la fila correspondiente.
     """
 
     fila = {
@@ -163,52 +262,53 @@ def _validar_fila(fila_original, tipo, usuario):
         fila.get("instrumento", "")
     ).strip()
 
-    validar_nemo(fila["instrumento"])
-
-    fila["descripcion"] = neutralizar_formula(
-        str(fila.get("descripcion", "")).strip()
+    validar_nemo(
+        fila["instrumento"]
     )
 
-    instrumento = _buscar_instrumento(fila)
+    fila["descripcion"] = neutralizar_formula(
+        str(
+            fila.get(
+                "descripcion",
+                "",
+            )
+        ).strip()
+    )
+
+    instrumento = _buscar_instrumento(
+        fila
+    )
 
     if tipo == "FACTOR":
-        factores = {}
-
-        for numero in range(8, 37):
-            columna = f"factor_{numero}"
-
-            valor = _convertir_decimal(
-                fila.get(columna),
-                columna,
-            )
-
-            if valor < 0 or valor > 1:
-                raise ErrorDeFila(
-                    f"{columna} debe estar entre 0 y 1"
-                )
-
-            factores[numero] = valor
-            fila[columna] = str(valor)
-
-        validar_suma_factores(factores)
+        _extraer_factores(
+            fila
+        )
 
     elif tipo == "MONTO":
-        for numero in range(8, 37):
-            columna = f"monto_{numero}"
-
-            valor = _convertir_decimal(
-                fila.get(columna),
-                columna,
+        _, factores_calculados = (
+            _extraer_montos_y_calcular_factores(
+                fila
             )
+        )
 
-            if valor < 0:
-                raise ErrorDeFila(
-                    f"{columna} no puede ser negativo"
-                )
+        # Se guardan en Redis como evidencia del cálculo
+        # realizado durante la previsualización.
+        fila["factores_calculados"] = {
+            str(numero): str(valor)
+            for numero, valor
+            in factores_calculados.items()
+        }
 
-            fila[columna] = str(valor)
+    else:
+        raise ErrorDeFila(
+            "El tipo debe ser FACTOR o MONTO"
+        )
 
-    corredor = getattr(usuario, "corredor", None)
+    corredor = getattr(
+        usuario,
+        "corredor",
+        None,
+    )
 
     if corredor is None:
         raise ErrorDeFila(
@@ -222,22 +322,62 @@ def _validar_fila(fila_original, tipo, usuario):
         corredor=corredor,
     ).exists()
 
-    # Redis utiliza JSON, por lo que convertimos los tipos.
-    fila["fecha_pago"] = fila["fecha_pago"].isoformat()
-    fila["dividendo"] = str(fila["dividendo"])
+    # Redis almacena JSON. Por eso se convierten
+    # las fechas y Decimal a texto.
+    fila["fecha_pago"] = (
+        fila["fecha_pago"].isoformat()
+    )
+
+    fila["dividendo"] = str(
+        fila["dividendo"]
+    )
 
     return {
         "datos": fila,
-        "accion": "ACTUALIZAR" if existe else "INSERTAR",
+        "accion": (
+            "ACTUALIZAR"
+            if existe
+            else "INSERTAR"
+        ),
     }
+
+
+def _clave_fila(fila, usuario):
+    """
+    Construye la clave de negocio para detectar
+    duplicados dentro del mismo archivo CSV.
+
+    La corredora proviene del usuario autenticado.
+    """
+
+    corredor = getattr(
+        usuario,
+        "corredor",
+        None,
+    )
+
+    corredor_id = (
+        corredor.pk
+        if corredor is not None
+        else None
+    )
+
+    return (
+        fila.get("ejercicio"),
+        fila.get("instrumento"),
+        fila.get("secuencia"),
+        corredor_id,
+    )
 
 
 def _leer_csv(archivo, tipo, usuario):
     """
-    Valida el archivo completo y luego sus filas.
+    Valida primero el archivo completo y después cada fila.
 
-    Los errores de formato rechazan todo el archivo.
-    Los errores de negocio afectan solo la fila.
+    Los errores de formato rechazan el archivo completo.
+
+    Los errores de reglas de negocio afectan solo
+    a la fila correspondiente.
     """
 
     contenido = archivo.read()
@@ -248,7 +388,9 @@ def _leer_csv(archivo, tipo, usuario):
     )
 
     try:
-        texto = contenido.decode("utf-8-sig")
+        texto = contenido.decode(
+            "utf-8-sig"
+        )
     except UnicodeDecodeError as error:
         raise ErrorDeFormato(
             "El archivo debe estar codificado en UTF-8"
@@ -277,6 +419,8 @@ def _leer_csv(archivo, tipo, usuario):
 
     filas = []
 
+    claves_vistas = set()
+
     for numero_fila, fila_original in enumerate(
         lector,
         start=2,
@@ -296,6 +440,22 @@ def _leer_csv(archivo, tipo, usuario):
                 fila_original,
                 tipo,
                 usuario,
+            )
+
+            clave = _clave_fila(
+                validada["datos"],
+                usuario,
+            )
+
+            if clave in claves_vistas:
+                raise ErrorDeFila(
+                    "La clave ejercicio, instrumento, "
+                    "secuencia y corredora está repetida "
+                    "dentro del archivo CSV"
+                )
+
+            claves_vistas.add(
+                clave
             )
 
             filas.append(
@@ -329,9 +489,10 @@ def _leer_csv(archivo, tipo, usuario):
 
 class PrevisualizarCargaView(APIView):
     """
-    Valida el archivo y guarda temporalmente en Redis.
+    Valida el archivo y guarda la previsualización
+    temporalmente en Redis.
 
-    No escribe calificaciones en PostgreSQL.
+    No guarda calificaciones en PostgreSQL.
     """
 
     permission_classes = [
@@ -345,15 +506,23 @@ class PrevisualizarCargaView(APIView):
     ]
 
     def post(self, request):
-        archivo = request.FILES.get("archivo")
+        archivo = request.FILES.get(
+            "archivo"
+        )
+
         tipo = str(
-            request.data.get("tipo", "")
+            request.data.get(
+                "tipo",
+                "",
+            )
         ).upper().strip()
 
         if archivo is None:
             return Response(
                 {
-                    "detalle": "Debe adjuntar un archivo",
+                    "detalle": (
+                        "Debe adjuntar un archivo"
+                    ),
                 },
                 status=status.HTTP_400_BAD_REQUEST,
             )
@@ -390,7 +559,9 @@ class PrevisualizarCargaView(APIView):
             nombre_archivo=archivo.name,
         )
 
-        resumen = resumen_previsualizacion(filas)
+        resumen = resumen_previsualizacion(
+            filas
+        )
 
         return Response(
             {
@@ -399,7 +570,9 @@ class PrevisualizarCargaView(APIView):
                 "resumen": resumen,
                 "filas": [
                     {
-                        "numero_fila": fila["numero_fila"],
+                        "numero_fila": fila[
+                            "numero_fila"
+                        ],
                         "valida": fila["valida"],
                         "motivo": fila["motivo"],
                         "accion": fila["accion"],
@@ -423,20 +596,41 @@ class ConfirmarCargaView(APIView):
 
     def post(self, request):
         token = str(
-            request.data.get("token", "")
+            request.data.get(
+                "token",
+                "",
+            )
         ).strip()
 
         if not token:
             return Response(
                 {
-                    "detalle": "Debe indicar el token",
+                    "detalle": (
+                        "Debe indicar el token"
+                    ),
                 },
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        previsualizacion = obtener_previsualizacion(token)
+        previsualizacion = (
+            obtener_previsualizacion(
+                token
+            )
+        )
 
-        if previsualizacion is None:
+        # Se devuelve el mismo 404 tanto cuando el token
+        # no existe como cuando pertenece a otro usuario.
+        # Esto evita revelar la existencia de tokens ajenos.
+        if (
+            previsualizacion is None
+            or int(
+                previsualizacion.get(
+                    "usuario_id",
+                    -1,
+                )
+            )
+            != request.user.pk
+        ):
             return Response(
                 {
                     "detalle": (
@@ -446,17 +640,8 @@ class ConfirmarCargaView(APIView):
                 status=status.HTTP_404_NOT_FOUND,
             )
 
-        if int(previsualizacion["usuario_id"]) != request.user.pk:
-            return Response(
-                {
-                    "detalle": (
-                        "El token pertenece a otro usuario"
-                    ),
-                },
-                status=status.HTTP_403_FORBIDDEN,
-            )
-
         filas = previsualizacion["filas"]
+
         filas_validas = [
             fila
             for fila in filas
@@ -464,8 +649,14 @@ class ConfirmarCargaView(APIView):
         ]
 
         total = len(filas)
-        cantidad_ok = len(filas_validas)
-        cantidad_error = total - cantidad_ok
+
+        cantidad_ok = len(
+            filas_validas
+        )
+
+        cantidad_error = (
+            total - cantidad_ok
+        )
 
         try:
             with transaction.atomic():
@@ -473,7 +664,9 @@ class ConfirmarCargaView(APIView):
                     usuario=request.user,
                     tipo=previsualizacion["tipo"],
                     nombre_archivo=(
-                        previsualizacion["nombre_archivo"]
+                        previsualizacion[
+                            "nombre_archivo"
+                        ]
                     ),
                     total=total,
                     ok=cantidad_ok,
@@ -501,7 +694,11 @@ class ConfirmarCargaView(APIView):
                     else:
                         actualizadas += 1
 
-        except Exception:
+        except (
+            ErrorDeFila,
+            ErrorDeCalculo,
+            ValueError,
+        ):
             return Response(
                 {
                     "detalle": (
@@ -517,7 +714,9 @@ class ConfirmarCargaView(APIView):
             valor_nuevo={
                 "carga_id": carga.pk,
                 "tipo": carga.tipo,
-                "nombre_archivo": carga.nombre_archivo,
+                "nombre_archivo": (
+                    carga.nombre_archivo
+                ),
                 "total": carga.total,
                 "ok": carga.ok,
                 "con_error": carga.con_error,
@@ -526,7 +725,9 @@ class ConfirmarCargaView(APIView):
             },
         )
 
-        eliminar_previsualizacion(token)
+        eliminar_previsualizacion(
+            token
+        )
 
         return Response(
             {
