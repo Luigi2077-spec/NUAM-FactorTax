@@ -17,19 +17,9 @@ def env(nombre, defecto=None):
     return os.environ.get(nombre, defecto)
 
 
-SECRET_KEY = env(
-    "DJANGO_SECRET_KEY",
-    "clave-solo-para-desarrollo-no-usar-en-produccion",
-)
+SECRET_KEY = env("DJANGO_SECRET_KEY", "clave-solo-para-desarrollo-no-usar-en-produccion")
 DEBUG = env("DJANGO_DEBUG", "1") == "1"
-ALLOWED_HOSTS = [
-    h.strip()
-    for h in env(
-        "DJANGO_ALLOWED_HOSTS",
-        "localhost,127.0.0.1",
-    ).split(",")
-    if h.strip()
-]
+ALLOWED_HOSTS = [h.strip() for h in env("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",") if h.strip()]
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -91,8 +81,6 @@ DATABASES = {
 }
 
 # --- MongoDB: bitácora de auditoría (solo inserción) ---
-# La aplicación usa el usuario restringido app_bitacora.
-# El usuario administrador se reserva para inicializar MongoDB.
 MONGO = {
     "host": env("MONGO_HOST", "localhost"),
     "port": int(env("MONGO_PORT", "27017")),
@@ -104,6 +92,7 @@ MONGO = {
         "factortax_auditoria",
     ),
 }
+
 
 # --- Redis: contadores de límite de peticiones y bloqueo de login ---
 REDIS = {
@@ -117,53 +106,24 @@ AUTH_USER_MODEL = "cuentas.Usuario"
 
 AUTH_PASSWORD_VALIDATORS = [
     {
-        "NAME": (
-            "django.contrib.auth.password_validation."
-            "UserAttributeSimilarityValidator"
-        ),
-        "OPTIONS": {
-            "user_attributes": (
-                "email",
-                "nombre",
-                "rut",
-            )
-        },
+        "NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator",
+        "OPTIONS": {"user_attributes": ("email", "nombre", "rut")},
     },
     {
-        "NAME": (
-            "django.contrib.auth.password_validation."
-            "MinimumLengthValidator"
-        ),
+        "NAME": "django.contrib.auth.password_validation.MinimumLengthValidator",
         "OPTIONS": {"min_length": 12},
     },
-    {
-        "NAME": (
-            "django.contrib.auth.password_validation."
-            "CommonPasswordValidator"
-        )
-    },
-    {
-        "NAME": (
-            "django.contrib.auth.password_validation."
-            "NumericPasswordValidator"
-        )
-    },
+    {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
+    {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
     # TODO (módulo Seguridad): agregar validador propio de complejidad
-    # (mayúscula, minúscula, número y símbolo).
-    # Ver docs/contratos/01_seguridad_jorge.md
+    # (mayúscula, minúscula, número y símbolo). Ver docs/contratos/01_seguridad_jorge.md
 ]
 
 # --- API REST ---
 REST_FRAMEWORK = {
-    "DEFAULT_AUTHENTICATION_CLASSES": (
-        "rest_framework_simplejwt.authentication.JWTAuthentication",
-    ),
-    "DEFAULT_PERMISSION_CLASSES": (
-        "rest_framework.permissions.IsAuthenticated",
-    ),  # denegar por defecto
-    "DEFAULT_RENDERER_CLASSES": (
-        "rest_framework.renderers.JSONRenderer",
-    ),
+    "DEFAULT_AUTHENTICATION_CLASSES": ("rest_framework_simplejwt.authentication.JWTAuthentication",),
+    "DEFAULT_PERMISSION_CLASSES": ("rest_framework.permissions.IsAuthenticated",),  # denegar por defecto
+    "DEFAULT_RENDERER_CLASSES": ("rest_framework.renderers.JSONRenderer",),
     # TODO (módulo Seguridad): EXCEPTION_HANDLER y throttling con Redis
 }
 
@@ -179,11 +139,7 @@ CORS_ALLOWED_ORIGINS = [
     o.strip()
     for o in env(
         "CORS_ALLOWED_ORIGINS",
-        (
-            "http://localhost:5500,"
-            "http://127.0.0.1:5500,"
-            "http://localhost:5173"
-        ),
+        "http://localhost:5500,http://127.0.0.1:5500,http://localhost:5173",
     ).split(",")
     if o.strip()
 ]
