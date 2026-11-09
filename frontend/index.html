@@ -75,7 +75,10 @@
 
 <header>
   <h1>FactorTax · Mantenedor de calificaciones tributarias</h1>
-  <span class="usuario">Corredor de bolsa (demo)</span>
+  <div class="usuario">
+    <span id="usuario-actual">Sin sesión</span>
+    <button class="btn secundario" id="btn-logout" type="button" hidden>Cerrar sesión</button>
+  </div>
 </header>
 
 <nav id="nav">
@@ -87,25 +90,27 @@
 </nav>
 
 <main>
+  <div id="session-msg" class="estado" role="status" aria-live="polite" hidden></div>
 
   <!-- 1. LOGIN -->
   <section class="pantalla activa" id="login">
     <h2>Iniciar sesión</h2>
-    <p class="descripcion">Acceso según rol. Ver sección de autenticación del informe (3.1).</p>
+    <p class="descripcion">Ingresa con el correo y la contraseña de tu cuenta FactorTax.</p>
     <div class="tarjeta login-caja">
       <div class="grid-form" style="grid-template-columns: 1fr;">
-        <div><label for="u">RUT o correo</label><input id="u" placeholder="ej. corredor@correo.cl"></div>
-        <div><label for="p">Contraseña</label><input id="p" type="password"></div>
+        <div><label for="u">Correo</label><input id="u" type="email" autocomplete="username" placeholder="ej. corredor@correo.cl"></div>
+        <div><label for="p">Contraseña</label><input id="p" type="password" autocomplete="current-password"></div>
       </div>
-      <div class="acciones"><button class="btn" id="btn-login">Ingresar</button></div>
-      <div id="login-msg" class="estado error" hidden>Credenciales inválidas. Tras 3 intentos fallidos la cuenta se bloquea temporalmente.</div>
+      <div class="acciones"><button class="btn" id="btn-login" type="button">Ingresar</button></div>
+      <div id="login-msg" class="estado error" role="alert" aria-live="assertive" hidden></div>
     </div>
+    <p class="muted">Desarrollo local: la API usa <code>http://localhost:8000</code>. Configura <code>API_BASE_URL</code> en este archivo y sirve el frontend desde un origen permitido por CORS (localhost:5500, 127.0.0.1:5500 o localhost:5173).</p>
   </section>
 
   <!-- 2. MANTENEDOR -->
   <section class="pantalla" id="mantenedor">
     <h2>Mantenedor de calificaciones</h2>
-    <p class="descripcion">Responde a HU01 (filtros) y HU11 (columna de origen). Datos de ejemplo.</p>
+    <p class="descripcion">Demo sin conexión: filtros y filas de ejemplo. La API de calificaciones aún no está disponible y estos datos no se consultan ni persisten.</p>
     <div class="tarjeta">
       <div class="filtros">
         <div><label for="f-mercado">Mercado</label>
@@ -138,7 +143,7 @@
   <!-- 3. INGRESO (con pestañas) -->
   <section class="pantalla" id="ingreso">
     <h2>Ingresar calificación</h2>
-    <p class="descripcion">HU02, HU03, HU04 y HU05. Completa los datos básicos, luego los montos o los factores.</p>
+    <p class="descripcion">Demo sin conexión: los datos y cálculos son locales y no se guardan en el servidor. La API de calificaciones aún no está disponible.</p>
     <div class="tabs" role="tablist">
       <button class="activo" data-tab="t-datos">1. Datos básicos</button>
       <button data-tab="t-montos">2. Montos (29)</button>
@@ -164,7 +169,7 @@
 
     <div class="tab-panel" id="t-montos" hidden>
       <div class="tarjeta">
-        <p class="muted">Ingresa los montos del certificado. El sistema calcula los factores a partir de estos valores.</p>
+        <p class="muted">Demostración local: el factor se calcula como proporción del total; no corresponde al cálculo del servidor.</p>
         <div class="campos-29" id="grid-montos"></div>
         <div class="acciones"><button class="btn" id="btn-calcular">Calcular factores</button></div>
         <div id="msg-calc" class="estado ok" hidden></div>
@@ -176,8 +181,8 @@
         <p class="muted">Puedes editar los factores manualmente. La suma de los factores 8 al 16 no puede superar 1.</p>
         <div class="campos-29" id="grid-factores"></div>
         <div id="msg-suma" class="estado ok">Suma factores 8 al 16: 0.0000 ✔</div>
-        <div class="acciones"><button class="btn" id="btn-guardar">Guardar calificación</button></div>
-        <div id="msg-guardar" class="estado ok" hidden>Calificación guardada. Quedó registrada en la bitácora.</div>
+        <p class="muted">Guardar calificaciones no está disponible: todavía no existe un endpoint para esta operación.</p>
+        <div class="acciones"><button class="btn" id="btn-guardar" type="button" disabled>Guardar calificación (no disponible)</button></div>
       </div>
     </div>
   </section>
@@ -185,12 +190,12 @@
   <!-- 4. CARGA MASIVA -->
   <section class="pantalla" id="carga">
     <h2>Carga masiva por archivo CSV</h2>
-    <p class="descripcion">HU07, HU08, HU09 y HU10. Revisa la previsualización antes de confirmar.</p>
+    <p class="descripcion">Previsualiza el CSV, revisa las filas y confirma la carga. Requiere una sesión activa con permisos de corredor.</p>
     <div class="tarjeta">
       <div class="grid-form" style="grid-template-columns: 1fr;">
         <div>
           <label for="tipo-carga">Tipo de carga</label>
-          <select id="tipo-carga"><option>Factores</option><option>Montos</option></select>
+          <select id="tipo-carga"><option value="FACTOR">Factores</option><option value="MONTO">Montos</option></select>
         </div>
         <div>
           <label for="archivo">Archivo CSV (solo texto plano, sin comprimir)</label>
@@ -198,22 +203,18 @@
         </div>
       </div>
       <div class="acciones"><button class="btn secundario" id="btn-previsualizar">Previsualizar</button></div>
+      <div id="msg-carga" class="estado" role="status" aria-live="polite" hidden></div>
     </div>
     <div class="tarjeta" id="bloque-preview" hidden>
-      <h3 style="margin-top:0">Previsualización (ejemplo)</h3>
+      <h3 style="margin-top:0">Previsualización del servidor</h3>
       <div class="tabla-wrap">
         <table>
-          <thead><tr><th>Fila</th><th>Instrumento</th><th>Ejercicio</th><th>Estado</th><th>Acción</th></tr></thead>
-          <tbody>
-            <tr><td>2</td><td>ABC-A</td><td>2026</td><td><span class="badge b-archivo">Válido</span></td><td>Actualizar (llave existente)</td></tr>
-            <tr><td>3</td><td>GHI-B</td><td>2026</td><td><span class="badge b-archivo">Válido</span></td><td>Insertar (llave nueva)</td></tr>
-            <tr><td>4</td><td>JKL-D</td><td>2026</td><td><span class="badge" style="background:#fdecea;color:#b3261e">Error: suma &gt; 1</span></td><td>No se carga</td></tr>
-          </tbody>
+          <thead><tr><th>Fila CSV</th><th>Estado</th><th>Acción</th><th>Detalle</th></tr></thead>
+          <tbody id="filas-preview"></tbody>
         </table>
       </div>
-      <p class="muted">Válidos: 2 · Con error: 1</p>
-      <div class="acciones"><button class="btn" id="btn-confirmar">Confirmar carga</button></div>
-      <div id="msg-carga" class="estado ok" hidden>Carga confirmada: 2 insertadas o actualizadas, 1 con error.</div>
+      <p id="resumen-preview" class="muted"></p>
+      <div class="acciones"><button class="btn" id="btn-confirmar" type="button" disabled>Confirmar carga</button></div>
     </div>
   </section>
 
@@ -257,6 +258,12 @@
 </main>
 
 <script>
+  // Cambiar esta URL cuando la API local no esté disponible en localhost:8000.
+  const API_BASE_URL = 'http://localhost:8000';
+  let accessToken = null;
+  let refreshToken = null;
+  let previewToken = null;
+
   // Navegación entre pantallas
   function irA(id) {
     document.querySelectorAll('.pantalla').forEach(s => s.classList.toggle('activa', s.id === id));
@@ -274,14 +281,138 @@
   document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => activarTab(b.dataset.tab)));
   document.querySelectorAll('[data-tab-ir]').forEach(b => b.addEventListener('click', () => activarTab(b.dataset.tabIr)));
 
-  // Login (demo: cualquier entrada no vacía entra)
-  document.getElementById('btn-login').addEventListener('click', () => {
-    const u = document.getElementById('u').value.trim();
-    const p = document.getElementById('p').value;
-    const msg = document.getElementById('login-msg');
-    if (!u || !p) { msg.hidden = false; return; }
-    msg.hidden = true;
-    irA('mantenedor');
+  const loginMessage = document.getElementById('login-msg');
+  const sessionMessage = document.getElementById('session-msg');
+  const cargaMessage = document.getElementById('msg-carga');
+  const previewBlock = document.getElementById('bloque-preview');
+  const previewRows = document.getElementById('filas-preview');
+  const previewSummary = document.getElementById('resumen-preview');
+  const confirmButton = document.getElementById('btn-confirmar');
+
+  function apiUrl(path) {
+    return API_BASE_URL.replace(/\/+$/, '') + path;
+  }
+
+  function setMessage(element, message, type) {
+    element.textContent = message;
+    element.className = 'estado ' + type;
+    element.hidden = false;
+  }
+
+  function clearSession() {
+    accessToken = null;
+    refreshToken = null;
+    previewToken = null;
+    confirmButton.disabled = true;
+    previewBlock.hidden = true;
+    document.getElementById('usuario-actual').textContent = 'Sin sesión';
+    document.getElementById('btn-logout').hidden = true;
+  }
+
+  function requestErrorMessage(payload, fallback) {
+    if (payload && typeof payload === 'object') {
+      if (typeof payload.detail === 'string') return payload.detail;
+      if (typeof payload.detalle === 'string') return payload.detalle;
+      return JSON.stringify(payload);
+    }
+    return typeof payload === 'string' && payload ? payload : fallback;
+  }
+
+  async function apiRequest(path, options, authenticated) {
+    const requestOptions = Object.assign({}, options || {});
+    requestOptions.headers = Object.assign({}, requestOptions.headers || {});
+    if (authenticated) {
+      if (!accessToken) throw new Error('Inicia sesión antes de continuar.');
+      requestOptions.headers.Authorization = 'Bearer ' + accessToken;
+    }
+
+    const response = await fetch(apiUrl(path), requestOptions);
+    const payload = await response.json();
+    if (!response.ok) {
+      const error = new Error(requestErrorMessage(payload, 'La solicitud no pudo completarse.'));
+      error.status = response.status;
+      error.retryAfter = response.headers.get('Retry-After');
+      throw error;
+    }
+    return payload;
+  }
+
+  function showLoginError(error) {
+    let message = error.message || 'No fue posible iniciar sesión.';
+    if (error.status === 401) message = 'Correo o contraseña incorrectos.';
+    if (error.status === 429) {
+      if (error.retryAfter) {
+        const retrySeconds = Number(error.retryAfter);
+        message = Number.isFinite(retrySeconds)
+          ? 'Demasiados intentos. Intenta nuevamente después de ' + retrySeconds + ' segundos.'
+          : 'Demasiados intentos. Intenta nuevamente después de ' + error.retryAfter + '.';
+      } else {
+        message = 'Demasiados intentos. El navegador no pudo leer Retry-After; espera antes de reintentar.';
+      }
+    }
+    setMessage(loginMessage, message, 'error');
+  }
+
+  document.getElementById('btn-login').addEventListener('click', async () => {
+    const email = document.getElementById('u').value.trim();
+    const password = document.getElementById('p').value;
+    const button = document.getElementById('btn-login');
+    loginMessage.hidden = true;
+    sessionMessage.hidden = true;
+    if (!email || !password) {
+      setMessage(loginMessage, 'Ingresa tu correo y contraseña.', 'error');
+      return;
+    }
+
+    button.disabled = true;
+    try {
+      const payload = await apiRequest('/api/auth/login/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: email, password: password })
+      }, false);
+      if (typeof payload.access !== 'string' || typeof payload.refresh !== 'string') {
+        throw new Error('La API no devolvió los tokens de sesión esperados.');
+      }
+      accessToken = payload.access;
+      refreshToken = payload.refresh;
+      previewToken = null;
+      document.getElementById('usuario-actual').textContent = email;
+      document.getElementById('btn-logout').hidden = false;
+      document.getElementById('p').value = '';
+      setMessage(loginMessage, 'Sesión iniciada.', 'ok');
+      irA('carga');
+    } catch (error) {
+      showLoginError(error);
+    } finally {
+      button.disabled = false;
+    }
+  });
+
+  document.getElementById('btn-logout').addEventListener('click', async () => {
+    const button = document.getElementById('btn-logout');
+    button.disabled = true;
+    sessionMessage.hidden = true;
+    try {
+      await apiRequest('/api/auth/logout/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ refresh: refreshToken })
+      }, true);
+      clearSession();
+      irA('login');
+      setMessage(loginMessage, 'Sesión cerrada.', 'ok');
+    } catch (error) {
+      if (error.status === 401) {
+        clearSession();
+        irA('login');
+        setMessage(loginMessage, 'Se limpiaron las credenciales locales, pero el servidor no confirmó la invalidación de la sesión.', 'error');
+      } else {
+        setMessage(sessionMessage, 'No se pudo cerrar la sesión en el servidor: ' + (error.message || 'error de conexión'), 'error');
+      }
+    } finally {
+      button.disabled = false;
+    }
   });
 
   // Campos de montos y factores: factores 8 a 36 (29 campos)
@@ -302,7 +433,6 @@
     const ok = suma <= 1;
     div.className = 'estado ' + (ok ? 'ok' : 'error');
     div.textContent = `Suma factores 8 al 16: ${suma.toFixed(8)} ${ok ? '✔' : '✖ supera el límite de 1'}`;
-    document.getElementById('btn-guardar').disabled = !ok;
     return ok;
   }
   gf.addEventListener('input', validarSuma);
@@ -319,17 +449,103 @@
     activarTab('t-factores');
   });
 
-  document.getElementById('btn-guardar').addEventListener('click', () => {
-    if (!validarSuma()) return;
-    document.getElementById('msg-guardar').hidden = false;
+  function renderPreview(payload) {
+    previewRows.replaceChildren();
+    payload.filas.forEach(row => {
+      const tr = document.createElement('tr');
+      const values = [
+        row.numero_fila,
+        row.valida ? 'Válida' : 'Con error',
+        row.accion || '—',
+        row.motivo || '—'
+      ];
+      values.forEach((value, index) => {
+        const cell = document.createElement('td');
+        cell.textContent = value === null || value === undefined ? '—' : String(value);
+        if (index === 1) {
+          const badge = document.createElement('span');
+          badge.className = 'badge ' + (row.valida ? 'b-archivo' : '');
+          badge.textContent = cell.textContent;
+          cell.replaceChildren(badge);
+        }
+        tr.appendChild(cell);
+      });
+      previewRows.appendChild(tr);
+    });
+
+    const summary = payload.resumen;
+    previewSummary.textContent = 'Total: ' + summary.total + ' · Válidas: ' + summary.ok + ' · Con error: ' + summary.con_error;
+    previewToken = payload.token;
+    confirmButton.disabled = false;
+    previewBlock.hidden = false;
+  }
+
+  document.getElementById('btn-previsualizar').addEventListener('click', async () => {
+    const fileInput = document.getElementById('archivo');
+    const file = fileInput.files[0];
+    cargaMessage.hidden = true;
+    previewBlock.hidden = true;
+    previewToken = null;
+    confirmButton.disabled = true;
+    previewRows.replaceChildren();
+    if (!file) {
+      setMessage(cargaMessage, 'Selecciona un archivo CSV antes de previsualizar.', 'error');
+      return;
+    }
+
+    const formData = new FormData();
+    formData.append('archivo', file);
+    formData.append('tipo', document.getElementById('tipo-carga').value);
+    const button = document.getElementById('btn-previsualizar');
+    button.disabled = true;
+    try {
+      const payload = await apiRequest('/api/cargas/previsualizar/', {
+        method: 'POST',
+        body: formData
+      }, true);
+      if (typeof payload.token !== 'string' || !payload.resumen || !Array.isArray(payload.filas)) {
+        throw new Error('La API devolvió una previsualización incompleta.');
+      }
+      renderPreview(payload);
+      setMessage(cargaMessage, 'Previsualización recibida del servidor.', 'ok');
+    } catch (error) {
+      if (error.status === 401) {
+        clearSession();
+        setMessage(sessionMessage, 'Tu sesión venció o ya no es válida. Inicia sesión nuevamente.', 'error');
+      }
+      setMessage(cargaMessage, error.message || 'No fue posible previsualizar el archivo.', 'error');
+    } finally {
+      button.disabled = false;
+    }
   });
 
-  // Carga masiva (demo)
-  document.getElementById('btn-previsualizar').addEventListener('click', () => {
-    document.getElementById('bloque-preview').hidden = false;
-  });
-  document.getElementById('btn-confirmar').addEventListener('click', () => {
-    document.getElementById('msg-carga').hidden = false;
+  confirmButton.addEventListener('click', async () => {
+    if (!previewToken) {
+      setMessage(cargaMessage, 'Primero debes obtener una previsualización válida.', 'error');
+      return;
+    }
+    const button = confirmButton;
+    button.disabled = true;
+    cargaMessage.hidden = true;
+    try {
+      const payload = await apiRequest('/api/cargas/confirmar/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token: previewToken })
+      }, true);
+      previewToken = null;
+      const count = payload.cargadas;
+      const errors = payload.con_error;
+      setMessage(cargaMessage, 'Carga confirmada por el servidor: ' + count + ' filas cargadas, ' +
+        payload.insertadas + ' insertadas, ' + payload.actualizadas + ' actualizadas y ' + errors + ' con error.', 'ok');
+    } catch (error) {
+      if (error.status === 401) {
+        clearSession();
+        setMessage(sessionMessage, 'Tu sesión venció o ya no es válida. Inicia sesión nuevamente.', 'error');
+      }
+      setMessage(cargaMessage, error.message || 'No fue posible confirmar la carga.', 'error');
+      button.disabled = !previewToken || !accessToken;
+    }
   });
 </script>
 </body>
