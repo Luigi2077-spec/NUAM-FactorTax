@@ -84,11 +84,15 @@ DATABASES = {
 MONGO = {
     "host": env("MONGO_HOST", "localhost"),
     "port": int(env("MONGO_PORT", "27017")),
-    "username": env("MONGO_USER", ""),
-    "password": env("MONGO_PASSWORD", ""),
+    "username": env("MONGO_APP_USER", ""),
+    "password": env("MONGO_APP_PASSWORD", ""),
     "db": env("MONGO_DB", "factortax_auditoria"),
-    "auth_source": env("MONGO_AUTH_SOURCE", "admin"),
+    "auth_source": env(
+        "MONGO_AUTH_SOURCE",
+        "factortax_auditoria",
+    ),
 }
+
 
 # --- Redis: contadores de límite de peticiones y bloqueo de login ---
 REDIS = {
