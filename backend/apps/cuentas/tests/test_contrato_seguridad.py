@@ -6,23 +6,26 @@ Proyecto: NUAM-FactorTax
 Contrato: docs/contratos/01_seguridad_jorge.md
 Actividad: AB#82
 
-Los casos implementados se ejecutan normalmente.
-Los demás permanecen pendientes según el contrato.
+Los controles del contrato se ejecutan junto con sus pruebas específicas.
 """
 
+from datetime import timedelta
 from uuid import uuid4
 
 import pytest
 
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
-from rest_framework.test import APIClient
+from redis.exceptions import ConnectionError as RedisConnectionError
+from rest_framework.exceptions import APIException
+from rest_framework.permissions import AllowAny
+from rest_framework.test import APIClient, APIRequestFactory
+from rest_framework.views import APIView
+from rest_framework_simplejwt.tokens import AccessToken
 
+from apps.core.throttling import CorredorPorTokenThrottle, RedisNoDisponible
 from apps.cuentas.bloqueo_login import ControlBloqueoLogin
 from apps.cuentas.models import Rol, Usuario
-
-
-PENDIENTE = "Pendiente de implementar (ver contrato)"
 
 
 @pytest.fixture
@@ -213,34 +216,61 @@ def test_mensaje_de_login_es_generico(
     assert respuesta_existente.data == respuesta_inexistente.data
 
 
-@pytest.mark.skip(reason=PENDIENTE)
 def test_cp_sec_02_endpoint_protegido_sin_token_responde_401():
-    """Petición sin cabecera Bearer -> 401."""
+    respuesta = APIClient().get("/api/calificaciones/")
+    assert respuesta.status_code == 401
 
 
-@pytest.mark.skip(reason=PENDIENTE)
-def test_cp_sec_03_token_expirado_responde_401():
-    """Access token expirado -> 401."""
+@pytest.mark.django_db
+def test_cp_sec_03_token_expirado_responde_401(usuario_seguridad):
+    token = AccessToken.for_user(usuario_seguridad)
+    token.set_exp(lifetime=timedelta(seconds=-60))
+    cliente = APIClient()
+    cliente.credentials(HTTP_AUTHORIZATION="Bearer " + str(token))
+
+    respuesta = cliente.get("/api/calificaciones/")
+    assert respuesta.status_code == 401
 
 
-@pytest.mark.skip(reason=PENDIENTE)
-def test_refresh_rota_y_no_se_puede_reutilizar():
-    """Un refresh token no debe reutilizarse."""
-
-
-@pytest.mark.skip(reason=PENDIENTE)
-def test_logout_invalida_el_refresh_token():
-    """Después del logout, el refresh no sirve."""
-
-
-@pytest.mark.skip(reason=PENDIENTE)
+@pytest.mark.django_db
 def test_cp_sec_04_auditor_no_puede_hacer_post_ni_delete():
-    """Auditor no puede modificar información."""
+    rol, _ = Rol.objects.get_or_create(
+        nombre="auditor",
+        defaults={"descripcion": "Auditor de prueba"},
+    )
+    usuario = Usuario.objects.create_user(
+        email=f"auditor-{uuid4().hex}@ejemplo.cl",
+        rut=uuid4().hex[:10],
+        nombre="Auditor de prueba",
+        password="ClaveSegura123!",
+        rol=rol,
+    )
+    cliente = APIClient()
+    cliente.force_authenticate(user=usuario)
+
+    assert cliente.post("/api/calificaciones/", {}, format="json").status_code == 403
+    assert cliente.delete("/api/calificaciones/1/").status_code == 403
 
 
-@pytest.mark.skip(reason=PENDIENTE)
+@pytest.mark.django_db
 def test_administrador_no_puede_ver_factores_de_corredoras():
-    """Restricciones entre administradores y corredoras."""
+    rol, _ = Rol.objects.get_or_create(
+        nombre="administrador",
+        defaults={"descripcion": "Administrador de prueba"},
+    )
+    usuario = Usuario.objects.create_user(
+        email=f"admin-{uuid4().hex}@ejemplo.cl",
+        rut=uuid4().hex[:10],
+        nombre="Administrador de prueba",
+        password="ClaveSegura123!",
+        rol=rol,
+    )
+    cliente = APIClient()
+    cliente.force_authenticate(user=usuario)
+
+    assert cliente.get("/api/calificaciones/").status_code == 403
+    assert cliente.get("/api/calificaciones/1/").status_code == 403
+    assert cliente.post("/api/calificaciones/calcular/", {}, format="json").status_code == 403
 
 
 @pytest.mark.parametrize(
@@ -277,16 +307,88 @@ def test_contrasena_parecida_al_correo_o_rut_es_rechazada():
         )
 
 
-@pytest.mark.skip(reason=PENDIENTE)
 def test_cp_sec_10_error_500_no_filtra_informacion():
-    """No exponer trazas ni información interna."""
+    secreto = "password-secreto tabla_usuario /ruta/interna"
+
+    class ErrorInterno(APIException):
+        status_code = 500
+
+    class VistaFalla(APIView):
+        authentication_classes = []
+        permission_classes = [AllowAny]
+
+        def get(self, request):
+            raise ErrorInterno(secreto)
+
+    respuesta = VistaFalla.as_view()(APIRequestFactory().get("/api/prueba-error/"))
+    assert respuesta.status_code == 500
+    assert respuesta.data == {"detail": "Error interno del servidor."}
+    assert secreto not in str(respuesta.data)
 
 
-@pytest.mark.skip(reason=PENDIENTE)
-def test_cp_sec_12_creacion_de_usuario_ignora_campos_no_permitidos():
-    """Impedir la asignación indebida de campos."""
+@pytest.mark.django_db
+def test_cp_sec_12_creacion_de_usuario_rechaza_campos_no_permitidos():
+    rol, _ = Rol.objects.get_or_create(
+        nombre="administrador",
+        defaults={"descripcion": "Administrador de prueba"},
+    )
+    admin = Usuario.objects.create_user(
+        email=f"admin-{uuid4().hex}@ejemplo.cl",
+        rut=uuid4().hex[:10],
+        nombre="Administrador de prueba",
+        password="ClaveSegura123!",
+        rol=rol,
+    )
+    cliente = APIClient()
+    cliente.force_authenticate(user=admin)
+
+    for campo in ("corredor", "id_corredor", "is_staff"):
+        respuesta = cliente.post(
+            "/api/auth/usuarios/",
+            {
+                "email": f"nuevo-{campo}-{uuid4().hex}@ejemplo.cl",
+                "rut": uuid4().hex[:10],
+                "nombre": "Usuario nuevo",
+                "rol": "corredor",
+                "password": "ClaveSegura123!",
+                campo: 1,
+            },
+            format="json",
+        )
+        assert respuesta.status_code == 400
+        assert "Campos no permitidos" in str(respuesta.data)
 
 
-@pytest.mark.skip(reason=PENDIENTE)
-def test_limite_100_peticiones_por_minuto_por_token():
-    """La petición 101 en un minuto responde 429."""
+def test_limite_100_peticiones_por_minuto_por_token(monkeypatch):
+    class RedisEnMemoria:
+        def __init__(self):
+            self.total = 0
+
+        def eval(self, script, num_keys, clave, ventana):
+            self.total += 1
+            return self.total
+
+        def ttl(self, clave):
+            return 60
+
+    redis = RedisEnMemoria()
+    monkeypatch.setattr("apps.core.throttling.cliente_redis", lambda: redis)
+    throttle = CorredorPorTokenThrottle()
+    request = type("Request", (), {"auth": "token-prueba"})()
+
+    assert all(throttle.allow_request(request, None) for _ in range(100))
+    assert throttle.allow_request(request, None) is False
+    assert throttle.wait() == 60
+
+
+def test_limite_falla_cerrado_si_redis_no_esta_disponible(monkeypatch):
+    class RedisCaido:
+        def eval(self, *args):
+            raise RedisConnectionError("sin conexión")
+
+    monkeypatch.setattr("apps.core.throttling.cliente_redis", lambda: RedisCaido())
+    throttle = CorredorPorTokenThrottle()
+    request = type("Request", (), {"auth": "token-prueba"})()
+
+    with pytest.raises(RedisNoDisponible):
+        throttle.allow_request(request, None)

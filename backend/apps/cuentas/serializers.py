@@ -34,6 +34,15 @@ class CrearUsuarioSerializer(serializers.Serializer):
         allow_blank=False,
     )
 
+    def to_internal_value(self, data):
+        if isinstance(data, dict):
+            extras = set(data) - set(self.fields)
+            if extras:
+                raise serializers.ValidationError(
+                    {"detail": "Campos no permitidos: " + ", ".join(sorted(map(str, extras)))}
+                )
+        return super().to_internal_value(data)
+
     def validate_email(self, value):
         email = Usuario.objects.normalize_email(value)
 

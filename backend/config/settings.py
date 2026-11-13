@@ -135,7 +135,7 @@ REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": ("rest_framework_simplejwt.authentication.JWTAuthentication",),
     "DEFAULT_PERMISSION_CLASSES": ("rest_framework.permissions.IsAuthenticated",),  # denegar por defecto
     "DEFAULT_RENDERER_CLASSES": ("rest_framework.renderers.JSONRenderer",),
-    # TODO (módulo Seguridad): EXCEPTION_HANDLER y throttling con Redis
+    "EXCEPTION_HANDLER": "apps.core.excepciones.manejador_excepciones",
 }
 
 SIMPLE_JWT = {

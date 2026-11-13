@@ -7,6 +7,7 @@ from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 
 from apps.auditoria.servicio import registrar
+from apps.core.throttling import CorredorPorTokenThrottle
 from apps.cuentas.permisos import EsAuditor, EsCorredor
 
 from . import motor
@@ -88,6 +89,11 @@ def _guardar_factores_y_montos(calificacion, factores, montos):
 
 class CalificacionViewSet(viewsets.GenericViewSet):
     serializer_class = CalificacionSerializer
+
+    def get_throttles(self):
+        if self.action in ("list", "retrieve", "calcular"):
+            return [CorredorPorTokenThrottle()]
+        return []
 
     def get_permissions(self):
         # Corredor consulta y escribe; Auditor solo consulta; Administrador queda fuera.

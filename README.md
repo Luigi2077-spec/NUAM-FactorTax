@@ -43,10 +43,10 @@ Requisitos: Docker Desktop (con WSL2), Python 3.10 o superior, Git. Comandos en 
    La contraseña del superusuario debe cumplir la política (mínimo 12 caracteres).
 5. **Servidor:** `python manage.py runserver` y abrir http://127.0.0.1:8000/api/salud/ — debe mostrar:
    `{"postgresql": "ok", "mongodb": "ok", "redis": "ok"}`
-6. **Pruebas:** `python -m pytest -v` — pasan las del motor, salud y servicio de bitácora; el resto aparece como `skipped` (son las tareas pendientes de cada módulo).
+6. **Pruebas:** desde `backend`, ejecuta `python manage.py check` y luego `python -m pytest -v apps/calificaciones`. Ejecuta `python -m pytest -v apps/cuentas` y `python -m pytest -v apps/cargas` con PostgreSQL y Redis de pruebas disponibles. La suite de cargas y auditoría puede insertar documentos en MongoDB: usa una instancia/base aislada de pruebas, nunca una bitácora compartida o con datos reales. Las escrituras externas a MongoDB no se revierten al finalizar las pruebas.
 7. **Subir las migraciones a `main`** (carpetas `apps/*/migrations/`). Hasta que no estén en `main`, nadie crea su rama.
 
-Si algo falla con MongoDB o Redis tras cambiar claves en `.env`: `docker compose down -v` y volver a `docker compose up -d` (borra los datos locales).
+Si algo falla con MongoDB o Redis, revisa `docker compose ps` y los registros con `docker compose logs mongo redis`. No borres volúmenes para resolver un error de conexión: contienen datos persistentes. Para pruebas destructivas o de escritura, utiliza servicios y credenciales aislados.
 
 ## Cada integrante, después del primer arranque
 

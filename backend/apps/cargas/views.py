@@ -23,6 +23,7 @@ from apps.calificaciones.models import (
     CalificacionTributaria,
     Instrumento,
 )
+from apps.core.throttling import CorredorPorTokenThrottle
 from apps.calificaciones.motor import (
     ErrorDeCalculo,
     calcular_factores,
@@ -499,6 +500,7 @@ class PrevisualizarCargaView(APIView):
         IsAuthenticated,
         EsCorredor,
     ]
+    throttle_classes = [CorredorPorTokenThrottle]
 
     parser_classes = [
         MultiPartParser,

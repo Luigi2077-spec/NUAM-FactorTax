@@ -15,6 +15,7 @@ from rest_framework.views import APIView
 
 from apps.auditoria.servicio import ACCIONES, COLECCION
 from apps.core.conexiones import bd_mongo
+from apps.core.throttling import CorredorPorTokenThrottle
 from apps.cuentas.permisos import EsAuditor
 
 
@@ -71,6 +72,7 @@ class ConsultarBitacoraView(APIView):
         IsAuthenticated,
         EsAuditor,
     ]
+    throttle_classes = [CorredorPorTokenThrottle]
 
     def get(self, request):
         filtros = {}
