@@ -1,0 +1,235 @@
+
+"""
+Vistas del módulo Seguridad y acceso.
+
+Proyecto: NUAM-FactorTax
+Contrato: AB#82
+"""
+
+import logging
+
+from redis.exceptions import RedisError
+
+from rest_framework import status
+from rest_framework.exceptions import AuthenticationFailed
+from rest_framework.permissions import AllowAny, IsAuthenticated
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from rest_framework_simplejwt.views import TokenObtainPairView
+from rest_framework_simplejwt.tokens import RefreshToken
+from rest_framework_simplejwt.exceptions import TokenError
+
+from apps.cuentas.bloqueo_login import ControlBloqueoLogin
+from apps.cuentas.serializers import (
+    CrearUsuarioSerializer,
+    CambiarPasswordSerializer,
+)
+
+
+logger = logging.getLogger(__name__)
+
+
+class LoginProtegidoView(TokenObtainPairView):
+    """
+    Login JWT protegido contra fuerza bruta.
+    """
+
+    permission_classes = [AllowAny]
+
+    @staticmethod
+    def respuesta_bloqueo(segundos):
+        respuesta = Response(
+            {"detail": "Demasiados intentos. Intente más tarde."},
+            status=status.HTTP_429_TOO_MANY_REQUESTS,
+        )
+
+        respuesta["Retry-After"] = str(max(1, segundos))
+
+        return respuesta
+
+    @staticmethod
+    def respuesta_redis_no_disponible():
+        """
+        Si Redis falla, no se permite saltarse
+        la protección de autenticación.
+        """
+        return Response(
+            {"detail": "Servicio temporalmente no disponible."},
+            status=status.HTTP_503_SERVICE_UNAVAILABLE,
+        )
+
+    def post(self, request, *args, **kwargs):
+        email = request.data.get("email", "")
+
+        # Mantener la validación normal de SimpleJWT
+        # cuando el correo no es un texto válido.
+        if not isinstance(email, str):
+            return super().post(request, *args, **kwargs)
+
+        ip = request.META.get("REMOTE_ADDR", "")
+
+        # Utilizamos REMOTE_ADDR y no confiamos directamente
+        # en X-Forwarded-For enviado por el cliente.
+        if not isinstance(ip, str):
+            ip = ""
+
+        try:
+            control = ControlBloqueoLogin()
+
+            segundos = control.segundos_restantes(
+                email,
+                ip,
+            )
+
+        except RedisError:
+            logger.exception(
+                "Error consultando el bloqueo de login en Redis"
+            )
+            return self.respuesta_redis_no_disponible()
+
+        if segundos > 0:
+            return self.respuesta_bloqueo(segundos)
+
+        try:
+            # Conserva la validación y emisión de JWT
+            # proporcionada por SimpleJWT.
+            respuesta = super().post(
+                request,
+                *args,
+                **kwargs,
+            )
+
+        except AuthenticationFailed:
+            # No distinguir entre correo inexistente
+            # y contraseña incorrecta.
+            try:
+                segundos = control.registrar_fallo(
+                    email,
+                    ip,
+                )
+            except RedisError:
+                logger.exception(
+                    "Error registrando fallo de login en Redis"
+                )
+                return self.respuesta_redis_no_disponible()
+
+            if segundos > 0:
+                return self.respuesta_bloqueo(segundos)
+
+            return Response(
+                {"detail": "Credenciales inválidas."},
+                status=status.HTTP_401_UNAUTHORIZED,
+            )
+
+        if respuesta.status_code == 200:
+            try:
+                control.reiniciar_contador(
+                    email,
+                    ip,
+                )
+            except RedisError:
+                logger.exception(
+                    "Error reiniciando contador de login en Redis"
+                )
+                return self.respuesta_redis_no_disponible()
+
+        return respuesta
+
+
+class LogoutView(APIView):
+    """
+    Cierra la sesión invalidando el refresh token.
+    """
+
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        refresh_token = request.data.get("refresh")
+
+        if not isinstance(refresh_token, str) or not refresh_token:
+            return Response(
+                {"detail": "Refresh token requerido."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        try:
+            token = RefreshToken(refresh_token)
+
+            if str(token["user_id"]) != str(request.user.pk):
+                return Response(
+                    {"detail": "Token inválido."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+            token.blacklist()
+
+        except (TokenError, KeyError, ValueError):
+            return Response(
+                {"detail": "Token inválido."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        return Response(
+            {"detail": "Sesión cerrada correctamente."},
+            status=status.HTTP_200_OK,
+        )
+
+
+class CrearUsuarioView(APIView):
+    """
+    Permite crear usuarios a administradores autenticados.
+    """
+
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        rol = getattr(request.user, "rol", None)
+
+        if rol is None or rol.nombre != "administrador":
+            return Response(
+                {"detail": "No tiene permisos para crear usuarios."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        serializer = CrearUsuarioSerializer(
+            data=request.data,
+        )
+
+        serializer.is_valid(raise_exception=True)
+
+        usuario = serializer.save()
+
+        return Response(
+            {
+                "id": usuario.pk,
+                "email": usuario.email,
+                "rut": usuario.rut,
+                "nombre": usuario.nombre,
+                "rol": usuario.rol.nombre,
+            },
+            status=status.HTTP_201_CREATED,
+        )
+
+
+class CambiarPasswordView(APIView):
+    """
+    Permite cambiar la contraseña del usuario autenticado.
+    """
+
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        serializer = CambiarPasswordSerializer(
+            data=request.data,
+            context={"request": request},
+        )
+
+        serializer.is_valid(raise_exception=True)
+
+        serializer.save()
+
+        return Response(
+            {"detail": "Contraseña actualizada correctamente."},
+            status=status.HTTP_200_OK,
+        )
