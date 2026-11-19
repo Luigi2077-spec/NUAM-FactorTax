@@ -658,6 +658,24 @@ class ConfirmarCargaView(APIView):
             total - cantidad_ok
         )
 
+        # Una confirmación sin filas válidas no representa
+        # una carga efectiva. Se rechaza antes de crear
+        # CargaArchivo, modificar calificaciones o registrar
+        # una acción permanente en la bitácora.
+        #
+        # El token no se elimina: permanece en Redis hasta
+        # vencer por su TTL de 30 minutos.
+        if cantidad_ok == 0:
+            return Response(
+                {
+                    "detalle": (
+                        "La previsualización no contiene "
+                        "filas válidas para confirmar"
+                    ),
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
         try:
             with transaction.atomic():
                 carga = CargaArchivo.objects.create(
