@@ -11,15 +11,23 @@ Comprueban:
 
 3. Un token perteneciente a otro usuario devuelve
    el mismo HTTP 404 que un token inexistente.
-"""
 
+4. Una previsualización sin filas válidas no puede
+   confirmarse ni generar persistencia o auditoría.
+"""
 from io import BytesIO
+from unittest.mock import Mock
 
 import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
 from rest_framework.test import APIClient
 
-from apps.calificaciones.models import Instrumento, Mercado
+from apps.calificaciones.models import (
+    CalificacionTributaria,
+    Instrumento,
+    Mercado,
+)
+from apps.cargas.models import CargaArchivo
 from apps.cargas.validacion import ErrorDeFila
 from apps.cuentas.models import Corredor, Rol, Usuario
 
@@ -307,3 +315,123 @@ def test_token_de_otro_usuario_devuelve_el_mismo_404(
     assert respuesta_inexistente.status_code == 404
 
     assert respuesta_ajena.data == respuesta_inexistente.data
+
+@pytest.mark.django_db
+def test_confirmar_sin_filas_validas_responde_400_sin_persistir(
+    contexto_revision,
+    monkeypatch,
+):
+    """
+    Una previsualización sin filas válidas no debe producir
+    una carga vacía ni una entrada de auditoría.
+
+    La confirmación rechazada tampoco consume el token.
+    """
+
+    usuario = contexto_revision["usuario_uno"]
+
+    previsualizacion = {
+        "usuario_id": usuario.pk,
+        "tipo": "MONTO",
+        "nombre_archivo": "montos_cero.csv",
+        "filas": [
+            {
+                "numero_fila": 2,
+                "valida": False,
+                "motivo": (
+                    "El total de los montos es cero: "
+                    "no se pueden calcular factores"
+                ),
+                "accion": None,
+                "datos": None,
+            },
+            {
+                "numero_fila": 3,
+                "valida": False,
+                "motivo": (
+                    "El total de los montos es cero: "
+                    "no se pueden calcular factores"
+                ),
+                "accion": None,
+                "datos": None,
+            },
+        ],
+    }
+
+    obtener_mock = Mock(
+        return_value=previsualizacion,
+    )
+
+    registrar_mock = Mock()
+    eliminar_mock = Mock()
+    guardar_fila_mock = Mock()
+
+    monkeypatch.setattr(
+        "apps.cargas.views.obtener_previsualizacion",
+        obtener_mock,
+    )
+
+    monkeypatch.setattr(
+        "apps.cargas.views.registrar",
+        registrar_mock,
+    )
+
+    monkeypatch.setattr(
+        "apps.cargas.views.eliminar_previsualizacion",
+        eliminar_mock,
+    )
+
+    monkeypatch.setattr(
+        "apps.cargas.views.guardar_fila",
+        guardar_fila_mock,
+    )
+
+    cargas_antes = CargaArchivo.objects.count()
+
+    calificaciones_antes = (
+        CalificacionTributaria.objects.count()
+    )
+
+    cliente = APIClient()
+
+    cliente.force_authenticate(
+        user=usuario,
+    )
+
+    respuesta = cliente.post(
+        "/api/cargas/confirmar/",
+        {
+            "token": "token-sin-filas-validas",
+        },
+        format="json",
+    )
+
+    assert respuesta.status_code == 400
+
+    assert respuesta.data == {
+        "detalle": (
+            "La previsualización no contiene "
+            "filas válidas para confirmar"
+        ),
+    }
+
+    assert (
+        CargaArchivo.objects.count()
+        == cargas_antes
+    )
+
+    assert (
+        CalificacionTributaria.objects.count()
+        == calificaciones_antes
+    )
+
+    guardar_fila_mock.assert_not_called()
+    registrar_mock.assert_not_called()
+
+    # La confirmación fue rechazada, por lo que el token
+    # debe permanecer disponible hasta vencer por TTL.
+    eliminar_mock.assert_not_called()
+
+    obtener_mock.assert_called_once_with(
+        "token-sin-filas-validas"
+    )
