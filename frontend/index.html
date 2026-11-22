@@ -111,40 +111,35 @@
   <!-- 2. MANTENEDOR -->
   <section class="pantalla" id="mantenedor">
     <h2>Mantenedor de calificaciones</h2>
-    <p class="descripcion">Demo sin conexión: filtros y filas de ejemplo. La API de calificaciones aún no está disponible y estos datos no se consultan ni persisten.</p>
+    <p class="descripcion">Calificaciones de tu corredora, consultadas en la API del servidor.</p>
+    <div id="msg-mantenedor" class="estado" role="status" aria-live="polite" hidden></div>
     <div class="tarjeta">
       <div class="filtros">
-        <div><label for="f-mercado">Mercado</label>
-          <select id="f-mercado"><option>Todos</option><option>Acciones</option><option>CFI</option><option>Fondos mutuos</option></select></div>
+        <div><label for="f-mercado">Mercado (código)</label>
+          <select id="f-mercado"><option value="">Todos</option><option value="1">Acciones (1)</option><option value="2">CFI (2)</option><option value="3">Fondos mutuos (3)</option></select></div>
         <div><label for="f-origen">Origen</label>
-          <select id="f-origen"><option>Todos</option><option>Manual</option><option>Archivo</option><option>Sistema</option></select></div>
-        <div><label for="f-periodo">Periodo comercial</label><input id="f-periodo" value="2026"></div>
-        <div><button class="btn secundario" style="width:100%">Aplicar filtros</button></div>
+          <select id="f-origen"><option value="">Todos</option><option value="CORREDOR">Corredor</option><option value="BOLSA">Bolsa</option></select></div>
+        <div><label for="f-periodo">Ejercicio</label><input id="f-periodo" type="number" min="1900" value="2026"></div>
+        <div><button class="btn secundario" id="btn-filtrar" type="button" style="width:100%">Aplicar filtros</button></div>
       </div>
     </div>
     <div class="acciones" style="margin:0 0 12px;">
-      <button class="btn" data-ir="ingreso">+ Ingresar calificación</button>
-      <button class="btn secundario" data-ir="carga">Carga masiva CSV</button>
+      <button class="btn" id="btn-nueva" data-ir="ingreso" type="button">+ Ingresar calificación</button>
+      <button class="btn secundario" data-ir="carga" type="button">Carga masiva CSV</button>
     </div>
     <div class="tarjeta tabla-wrap" style="padding:0;">
       <table>
-        <thead>
-          <tr><th>Instrumento</th><th>Mercado</th><th>Ejercicio</th><th>Fecha de pago</th><th>Dividendo</th><th>Origen</th><th>Última modificación</th><th>Acciones</th></tr>
-        </thead>
-        <tbody>
-          <tr><td>ABC-A</td><td>Acciones</td><td>2026</td><td>15-03-2026</td><td>1.250.000</td><td><span class="badge b-manual">Manual</span></td><td>12-10-2026</td><td><button class="btn secundario">Modificar</button> <button class="btn peligro">Eliminar</button></td></tr>
-          <tr><td>XYZ-F</td><td>Fondos mutuos</td><td>2026</td><td>30-06-2026</td><td>480.000</td><td><span class="badge b-archivo">Archivo</span></td><td>—</td><td><button class="btn secundario">Modificar</button> <button class="btn peligro">Eliminar</button></td></tr>
-          <tr><td>DEF-C</td><td>CFI</td><td>2025</td><td>10-01-2026</td><td>95.000</td><td><span class="badge b-sistema">Sistema</span></td><td>—</td><td><button class="btn secundario">Modificar</button> <button class="btn peligro">Eliminar</button></td></tr>
-        </tbody>
+        <thead><tr><th>ID</th><th>Instrumento (ID)</th><th>Mercado</th><th>Ejercicio</th><th>Secuencia</th><th>Fecha de pago</th><th>Dividendo</th><th>Origen</th><th>Fuente</th><th>Última modificación</th><th>Acciones</th></tr></thead>
+        <tbody id="filas-calificaciones"></tbody>
       </table>
     </div>
-    <p class="muted">Las calificaciones con origen "Corredor" aparecen primero, según la regla de predominancia local (RF09).</p>
   </section>
 
   <!-- 3. INGRESO (con pestañas) -->
   <section class="pantalla" id="ingreso">
-    <h2>Ingresar calificación</h2>
-    <p class="descripcion">Demo sin conexión: los datos y cálculos son locales y no se guardan en el servidor. La API de calificaciones aún no está disponible.</p>
+    <h2 id="titulo-ingreso">Ingresar calificación</h2>
+    <p class="descripcion">Los datos se guardan en la API del servidor. Los factores los calcula el servidor.</p>
+    <div id="msg-ingreso" class="estado" role="status" aria-live="polite" hidden></div>
     <div class="tabs" role="tablist">
       <button class="activo" data-tab="t-datos">1. Datos básicos</button>
       <button data-tab="t-montos">2. Montos (29)</button>
@@ -154,36 +149,39 @@
     <div class="tab-panel" id="t-datos">
       <div class="tarjeta">
         <div class="grid-form">
-          <div><label>Mercado</label><select><option>Acciones</option><option>CFI</option><option>Fondos mutuos</option></select></div>
-          <div><label>Instrumento (nemo)</label><input value="ABC-A"></div>
-          <div><label>Secuencia del evento</label><input type="number" value="1"></div>
-          <div><label>Año</label><input type="number" value="2026"></div>
-          <div><label>Fecha de pago</label><input type="date" value="2026-03-15"></div>
-          <div><label>Dividendo</label><input type="number" value="1250000"></div>
-          <div><label>Valor histórico</label><input type="number" value="0"></div>
-          <div><label>Descripción</label><input value="Dividendo abril"></div>
-          <div><label><input type="checkbox" style="width:auto"> Acogido a ISFUT</label></div>
+          <div><label for="c-instrumento">ID del instrumento</label><input id="c-instrumento" type="number" min="1" step="1"><p class="muted" style="margin:4px 0 0">ID numérico. La API aún no permite buscar por nemo.</p></div>
+          <div><label for="c-secuencia">Secuencia del evento</label><input id="c-secuencia" type="number" min="0" step="1"></div>
+          <div><label for="c-ejercicio">Año (ejercicio)</label><input id="c-ejercicio" type="number" min="1900" step="1"></div>
+          <div><label for="c-fecha">Fecha de pago</label><input id="c-fecha" type="date"></div>
+          <div><label for="c-dividendo">Dividendo</label><input id="c-dividendo" type="number" min="0" step="0.0001"></div>
+          <div><label for="c-valor-historico">Valor histórico</label><input id="c-valor-historico" type="number" min="0" step="0.0001" value="0"></div>
+          <div><label for="c-descripcion">Descripción</label><input id="c-descripcion" maxlength="200"></div>
+          <div><label for="c-origen">Origen</label><select id="c-origen"><option value="CORREDOR">Corredor</option><option value="BOLSA">Bolsa</option></select></div>
+          <div><label><input type="checkbox" id="c-isfut" style="width:auto"> Acogido a ISFUT</label></div>
+          <div><label><input type="checkbox" id="c-pendiente" style="width:auto"> Pendiente</label></div>
         </div>
-        <div class="acciones"><button class="btn" data-tab-ir="t-montos">Guardar datos y continuar</button></div>
+        <div class="acciones"><button class="btn" data-tab-ir="t-montos" type="button">Continuar a montos</button></div>
       </div>
     </div>
 
     <div class="tab-panel" id="t-montos" hidden>
       <div class="tarjeta">
-        <p class="muted">Demostración local: el factor se calcula como proporción del total; no corresponde al cálculo del servidor.</p>
+        <p class="muted">Ingresa los montos y calcula los factores en el servidor.</p>
         <div class="campos-29" id="grid-montos"></div>
-        <div class="acciones"><button class="btn" id="btn-calcular">Calcular factores</button></div>
+        <div class="acciones"><button class="btn" id="btn-calcular" type="button">Calcular factores</button></div>
         <div id="msg-calc" class="estado ok" hidden></div>
       </div>
     </div>
 
     <div class="tab-panel" id="t-factores" hidden>
       <div class="tarjeta">
-        <p class="muted">Puedes editar los factores manualmente. La suma de los factores 8 al 16 no puede superar 1.</p>
+        <p class="muted">Si calculaste desde montos, los factores vienen del servidor. Puedes editarlos; la suma de los factores 8 al 16 no puede superar 1 (el servidor valida igualmente).</p>
         <div class="campos-29" id="grid-factores"></div>
-        <div id="msg-suma" class="estado ok">Suma factores 8 al 16: 0.0000 ✔</div>
-        <p class="muted">Guardar calificaciones no está disponible: todavía no existe un endpoint para esta operación.</p>
-        <div class="acciones"><button class="btn" id="btn-guardar" type="button" disabled>Guardar calificación (no disponible)</button></div>
+        <div id="msg-suma" class="estado ok">Suma factores 8 al 16: 0.00000000 ✔</div>
+        <div class="acciones">
+          <button class="btn" id="btn-guardar" type="button">Guardar calificación</button>
+          <button class="btn secundario" id="btn-cancelar" type="button">Cancelar</button>
+        </div>
       </div>
     </div>
   </section>
@@ -270,6 +268,7 @@
     document.querySelectorAll('.pantalla').forEach(s => s.classList.toggle('activa', s.id === id));
     document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('activo', b.dataset.pantalla === id));
     window.scrollTo(0, 0);
+    if (id === 'mantenedor') cargarCalificaciones();
   }
   document.querySelectorAll('#nav button').forEach(b => b.addEventListener('click', () => irA(b.dataset.pantalla)));
   document.querySelectorAll('[data-ir]').forEach(b => b.addEventListener('click', () => irA(b.dataset.ir)));
@@ -328,7 +327,7 @@
     }
 
     const response = await fetch(apiUrl(path), requestOptions);
-    const payload = await response.json();
+    const payload = response.status === 204 ? null : await response.json();
     if (!response.ok) {
       const error = new Error(requestErrorMessage(payload, 'La solicitud no pudo completarse.'));
       error.status = response.status;
@@ -438,17 +437,6 @@
   }
   gf.addEventListener('input', validarSuma);
 
-  // Cálculo de ejemplo: el factor es la proporción de cada monto sobre el total (demostración visual, no la fórmula del motor)
-  document.getElementById('btn-calcular').addEventListener('click', () => {
-    const montos = IDS.map(n => parseFloat(document.getElementById('m' + n).value || 0));
-    const total = montos.reduce((a, b) => a + b, 0) || 1;
-    IDS.forEach((n, i) => { document.getElementById('f' + n).value = (montos[i] / total).toFixed(8); });
-    const msg = document.getElementById('msg-calc');
-    msg.hidden = false;
-    msg.textContent = 'Factores calculados. Revisa la pestaña Factores antes de guardar.';
-    validarSuma();
-    activarTab('t-factores');
-  });
 
   function renderPreview(payload) {
     previewRows.replaceChildren();
@@ -589,6 +577,283 @@
       }
       setMessage(cargaMessage, error.message || 'No fue posible confirmar la carga.', 'error');
       button.disabled = !previewToken || !accessToken;
+    }
+  });
+
+  // ---- Mantenedor: listado conectado a /api/calificaciones/ ----
+  const filasCalificaciones = document.getElementById('filas-calificaciones');
+  const msgMantenedor = document.getElementById('msg-mantenedor');
+  const ETIQUETAS_ORIGEN = { CORREDOR: 'Corredor', BOLSA: 'Bolsa' };
+  const ETIQUETAS_FUENTE = { MANUAL: 'Manual', MASIVA: 'Carga masiva', SISTEMA: 'Sistema' };
+
+  function celda(texto) {
+    const td = document.createElement('td');
+    td.textContent = texto === null || texto === undefined ? '—' : String(texto);
+    return td;
+  }
+
+  function filaInformativa(mensaje) {
+    const tr = document.createElement('tr');
+    const td = celda(mensaje);
+    td.colSpan = 11;
+    tr.appendChild(td);
+    filasCalificaciones.replaceChildren(tr);
+  }
+
+  async function cargarCalificaciones() {
+    if (!accessToken) {
+      filaInformativa('Inicia sesión para ver las calificaciones.');
+      return;
+    }
+    const params = new URLSearchParams();
+    const mercado = document.getElementById('f-mercado').value;
+    const origen = document.getElementById('f-origen').value;
+    const ejercicio = document.getElementById('f-periodo').value.trim();
+    if (mercado) params.set('mercado', mercado);
+    if (origen) params.set('origen', origen);
+    if (ejercicio) params.set('ejercicio', ejercicio);
+    const query = params.toString();
+    msgMantenedor.hidden = true;
+    try {
+      const filas = await apiRequest('/api/calificaciones/' + (query ? '?' + query : ''), {}, true);
+      if (!filas.length) {
+        filaInformativa('No hay calificaciones con esos filtros.');
+        return;
+      }
+      filasCalificaciones.replaceChildren();
+      filas.forEach(f => {
+        const tr = document.createElement('tr');
+        [f.id, f.instrumento, f.mercado, f.ejercicio, f.secuencia_evento, f.fecha_pago,
+          f.dividendo, ETIQUETAS_ORIGEN[f.origen] || f.origen,
+          ETIQUETAS_FUENTE[f.fuente_ingreso] || f.fuente_ingreso, f.fecha_ult_modificacion]
+          .forEach(v => tr.appendChild(celda(v)));
+        const acciones = document.createElement('td');
+        const modificar = document.createElement('button');
+        modificar.type = 'button';
+        modificar.className = 'btn secundario';
+        modificar.textContent = 'Modificar';
+        modificar.addEventListener('click', () => cargarParaEditar(f.id));
+        const eliminar = document.createElement('button');
+        eliminar.type = 'button';
+        eliminar.className = 'btn peligro';
+        eliminar.textContent = 'Eliminar';
+        eliminar.addEventListener('click', () => eliminarCalificacion(f.id));
+        acciones.append(modificar, ' ', eliminar);
+        tr.appendChild(acciones);
+        filasCalificaciones.appendChild(tr);
+      });
+    } catch (error) {
+      if (error.status === 401) {
+        clearSession();
+        irA('login');
+        setMessage(loginMessage, 'Tu sesión venció. Inicia sesión nuevamente.', 'error');
+        return;
+      }
+      filaInformativa('No se pudieron cargar las calificaciones.');
+      setMessage(msgMantenedor, error.message || 'No fue posible cargar las calificaciones.', 'error');
+    }
+  }
+
+  document.getElementById('btn-filtrar').addEventListener('click', cargarCalificaciones);
+
+  async function eliminarCalificacion(id) {
+    if (!confirm('¿Eliminar la calificación #' + id + '? Esta acción no se puede deshacer.')) return;
+    try {
+      await apiRequest('/api/calificaciones/' + id + '/', { method: 'DELETE' }, true);
+      await cargarCalificaciones();
+      setMessage(msgMantenedor, 'Calificación #' + id + ' eliminada.', 'ok');
+    } catch (error) {
+      if (error.status === 401) {
+        clearSession();
+        irA('login');
+        return;
+      }
+      setMessage(msgMantenedor, error.message || 'No fue posible eliminar la calificación.', 'error');
+    }
+  }
+
+  // ---- Ingreso: crear y modificar contra /api/calificaciones/ ----
+  const msgIngreso = document.getElementById('msg-ingreso');
+  const btnGuardar = document.getElementById('btn-guardar');
+  const msgCalc = document.getElementById('msg-calc');
+  let editingId = null;
+  // 'montos': el servidor calcula los factores a partir de los montos.
+  // 'factores': se envían los factores tal como están en pantalla.
+  let modoIngreso = 'factores';
+  let montosDesactualizados = false;
+
+  function resetIngreso() {
+    editingId = null;
+    modoIngreso = 'factores';
+    montosDesactualizados = false;
+    document.getElementById('titulo-ingreso').textContent = 'Ingresar calificación';
+    document.getElementById('c-instrumento').value = '';
+    document.getElementById('c-secuencia').value = '';
+    document.getElementById('c-ejercicio').value = '';
+    document.getElementById('c-fecha').value = '';
+    document.getElementById('c-dividendo').value = '';
+    document.getElementById('c-valor-historico').value = '0';
+    document.getElementById('c-descripcion').value = '';
+    document.getElementById('c-origen').value = 'CORREDOR';
+    document.getElementById('c-isfut').checked = false;
+    document.getElementById('c-pendiente').checked = false;
+    IDS.forEach(n => {
+      document.getElementById('m' + n).value = '0';
+      document.getElementById('f' + n).value = '0';
+    });
+    validarSuma();
+    msgCalc.hidden = true;
+    msgIngreso.hidden = true;
+    activarTab('t-datos');
+  }
+
+  function leerDatosBasicos() {
+    return {
+      instrumento: Number(document.getElementById('c-instrumento').value),
+      secuencia_evento: Number(document.getElementById('c-secuencia').value),
+      ejercicio: Number(document.getElementById('c-ejercicio').value),
+      fecha_pago: document.getElementById('c-fecha').value,
+      dividendo: document.getElementById('c-dividendo').value || '0',
+      valor_historico: document.getElementById('c-valor-historico').value || '0',
+      descripcion: document.getElementById('c-descripcion').value.trim(),
+      origen: document.getElementById('c-origen').value,
+      acogido_isfut: document.getElementById('c-isfut').checked,
+      pendiente: document.getElementById('c-pendiente').checked
+    };
+  }
+
+  function leerCampos(prefijo) {
+    const campos = {};
+    IDS.forEach(n => { campos[n] = document.getElementById(prefijo + n).value || '0'; });
+    return campos;
+  }
+
+  async function cargarParaEditar(id) {
+    try {
+      const c = await apiRequest('/api/calificaciones/' + id + '/', {}, true);
+      resetIngreso();
+      editingId = c.id;
+      document.getElementById('titulo-ingreso').textContent = 'Modificar calificación #' + c.id;
+      document.getElementById('c-instrumento').value = c.instrumento;
+      document.getElementById('c-secuencia').value = c.secuencia_evento;
+      document.getElementById('c-ejercicio').value = c.ejercicio;
+      document.getElementById('c-fecha').value = c.fecha_pago;
+      document.getElementById('c-dividendo').value = c.dividendo;
+      document.getElementById('c-valor-historico').value = c.valor_historico;
+      document.getElementById('c-descripcion').value = c.descripcion;
+      document.getElementById('c-origen').value = c.origen;
+      document.getElementById('c-isfut').checked = c.acogido_isfut;
+      document.getElementById('c-pendiente').checked = c.pendiente;
+      Object.entries(c.montos || {}).forEach(([n, v]) => { document.getElementById('m' + n).value = v; });
+      Object.entries(c.factores || {}).forEach(([n, v]) => { document.getElementById('f' + n).value = v; });
+      modoIngreso = Object.keys(c.montos || {}).length ? 'montos' : 'factores';
+      validarSuma();
+      irA('ingreso');
+      activarTab('t-datos');
+    } catch (error) {
+      if (error.status === 401) {
+        clearSession();
+        irA('login');
+        return;
+      }
+      setMessage(msgMantenedor, error.message || 'No fue posible cargar la calificación.', 'error');
+    }
+  }
+
+  document.getElementById('btn-nueva').addEventListener('click', resetIngreso);
+  document.getElementById('btn-cancelar').addEventListener('click', () => {
+    resetIngreso();
+    irA('mantenedor');
+  });
+
+  gf.addEventListener('input', () => { modoIngreso = 'factores'; });
+  gm.addEventListener('input', () => {
+    if (modoIngreso === 'montos') {
+      montosDesactualizados = true;
+      msgCalc.className = 'estado error';
+      msgCalc.textContent = 'Cambiaste los montos: vuelve a calcular los factores.';
+      msgCalc.hidden = false;
+    }
+  });
+
+  // Cálculo en el servidor: el frontend no calcula factores.
+  document.getElementById('btn-calcular').addEventListener('click', async () => {
+    msgCalc.hidden = true;
+    if (!accessToken) {
+      msgCalc.className = 'estado error';
+      msgCalc.textContent = 'Inicia sesión antes de calcular.';
+      msgCalc.hidden = false;
+      return;
+    }
+    try {
+      const respuesta = await apiRequest('/api/calificaciones/calcular/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ montos: leerCampos('m') })
+      }, true);
+      IDS.forEach(n => { document.getElementById('f' + n).value = respuesta.factores[String(n)]; });
+      modoIngreso = 'montos';
+      montosDesactualizados = false;
+      validarSuma();
+      msgCalc.className = 'estado ok';
+      msgCalc.textContent = 'Factores calculados por el servidor. Revisa la pestaña Factores antes de guardar.';
+      msgCalc.hidden = false;
+      activarTab('t-factores');
+    } catch (error) {
+      if (error.status === 401) {
+        clearSession();
+        irA('login');
+        return;
+      }
+      msgCalc.className = 'estado error';
+      msgCalc.textContent = error.message || 'No fue posible calcular los factores.';
+      msgCalc.hidden = false;
+    }
+  });
+
+  btnGuardar.addEventListener('click', async () => {
+    if (!accessToken) {
+      setMessage(msgIngreso, 'Inicia sesión antes de guardar.', 'error');
+      return;
+    }
+    const datos = leerDatosBasicos();
+    if (!Number.isInteger(datos.instrumento) || datos.instrumento < 1) {
+      setMessage(msgIngreso, 'Indica el ID numérico del instrumento.', 'error');
+      return;
+    }
+    if (modoIngreso === 'montos' && montosDesactualizados) {
+      setMessage(msgIngreso, 'Cambiaste los montos después de calcular. Vuelve a calcular los factores antes de guardar.', 'error');
+      return;
+    }
+    if (!validarSuma()) {
+      setMessage(msgIngreso, 'La suma de los factores 8 al 16 supera 1.', 'error');
+      return;
+    }
+    if (modoIngreso === 'montos') {
+      datos.montos = leerCampos('m');
+    } else {
+      datos.factores = leerCampos('f');
+    }
+    const id = editingId;
+    btnGuardar.disabled = true;
+    try {
+      await apiRequest('/api/calificaciones/' + (id ? id + '/' : ''), {
+        method: id ? 'PUT' : 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(datos)
+      }, true);
+      resetIngreso();
+      irA('mantenedor');
+      setMessage(msgMantenedor, id ? 'Calificación #' + id + ' actualizada.' : 'Calificación guardada.', 'ok');
+    } catch (error) {
+      if (error.status === 401) {
+        clearSession();
+        irA('login');
+        return;
+      }
+      setMessage(msgIngreso, error.message || 'No fue posible guardar la calificación.', 'error');
+    } finally {
+      btnGuardar.disabled = false;
     }
   });
 </script>
