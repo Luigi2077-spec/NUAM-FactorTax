@@ -21,6 +21,8 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.exceptions import TokenError
 
 from apps.cuentas.bloqueo_login import ControlBloqueoLogin
+from apps.cuentas.models import Usuario
+from apps.cuentas.permisos import EsAdministrador
 from apps.cuentas.serializers import (
     CrearUsuarioSerializer,
     CambiarPasswordSerializer,
@@ -178,10 +180,47 @@ class LogoutView(APIView):
 
 class CrearUsuarioView(APIView):
     """
-    Permite crear usuarios a administradores autenticados.
+    Permite crear y consultar usuarios
+    únicamente a administradores autenticados.
     """
 
     permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        """
+        GET /api/auth/usuarios/
+
+        Solo Administrador puede consultar usuarios.
+        La respuesta contiene únicamente campos seguros.
+        """
+
+        if not EsAdministrador().has_permission(request, self):
+            return Response(
+                {"detail": "No tiene permisos para consultar usuarios."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        usuarios = Usuario.objects.select_related(
+            "rol"
+        ).order_by("id")
+
+        # Lista blanca de campos que pueden exponerse.
+        # Nunca devolver password, hashes ni campos internos.
+        datos = [
+            {
+                "id": usuario.pk,
+                "email": usuario.email,
+                "rut": usuario.rut,
+                "nombre": usuario.nombre,
+                "rol": usuario.rol.nombre,
+            }
+            for usuario in usuarios
+        ]
+
+        return Response(
+            datos,
+            status=status.HTTP_200_OK,
+        )
 
     def post(self, request):
         rol = getattr(request.user, "rol", None)
