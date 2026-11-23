@@ -3,6 +3,7 @@ Contrato: docs/contratos/02_calificaciones_benjamin.md
 """
 from decimal import Decimal
 from types import SimpleNamespace
+from rest_framework_simplejwt.tokens import RefreshToken
 
 import pytest
 from django.core.management import call_command
@@ -47,8 +48,10 @@ def _cliente(rol, corredor, email, rut):
         email=email, rut=rut, nombre=rol, password=CLAVE,
         rol=Rol.objects.get(nombre=rol), corredor=corredor,
     )
+    # Token JWT real: incluye el claim "jti" que usa el throttling. 👻
+    token = RefreshToken.for_user(usuario).access_token
     cliente = APIClient()
-    cliente.force_authenticate(user=usuario)
+    cliente.credentials(HTTP_AUTHORIZATION=f"Bearer {token}")
     return cliente
 
 
