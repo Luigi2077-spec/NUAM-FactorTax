@@ -34,6 +34,12 @@ class CalificacionSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError(
                 {"detail": "Campos no permitidos: " + ", ".join(sorted(map(str, extras)))}
             )
+        # HU02: la secuencia del evento debe ser superior a 10.000 (la ingresa el corredor)
+        secuencia = attrs.get("secuencia_evento")
+        if secuencia is not None and secuencia <= 10000:
+            raise serializers.ValidationError(
+                {"detail": "La secuencia del evento debe ser superior a 10.000"}
+            )
         # Clave única: ejercicio + instrumento + secuencia + corredor
         corredor = self.context["request"].user.corredor
         base = self.instance
