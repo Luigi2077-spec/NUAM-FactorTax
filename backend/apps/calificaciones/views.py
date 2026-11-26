@@ -19,7 +19,7 @@ NUMEROS_FACTOR = set(range(8, 37))  # los 29 factores: del 8 al 36
 LIMITE_FACTOR = Decimal("100")      # DecimalField(10, 8) no admite 100 o más
 LIMITE_MONTO = Decimal(10) ** 14    # DecimalField(18, 4) admite hasta 14 enteros
 CUATRO_DECIMALES = Decimal("0.0001")
-FILTROS = ("mercado", "origen", "ejercicio")
+FILTROS = ("mercado", "origen", "ejercicio", "pendiente")
 
 
 def _error(error):
@@ -127,6 +127,12 @@ class CalificacionViewSet(viewsets.GenericViewSet):
             if origen not in CalificacionTributaria.Origen.values:
                 raise ValidationError({"detail": "Valor de 'origen' no válido"})
             consulta = consulta.filter(origen=origen)
+        pendiente = params.get("pendiente")
+        if pendiente is not None:
+            valores = {"true": True, "false": False}
+            if pendiente.lower() not in valores:
+                raise ValidationError({"detail": "Valor de 'pendiente' no válido (use true o false)"})
+            consulta = consulta.filter(pendiente=valores[pendiente.lower()])
         return consulta
 
     @staticmethod
