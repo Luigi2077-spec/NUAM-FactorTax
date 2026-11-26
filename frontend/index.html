@@ -121,6 +121,7 @@
           <select id="f-origen"><option value="">Todos</option><option value="CORREDOR">Corredor</option><option value="BOLSA">Bolsa</option></select></div>
         <div><label for="f-periodo">Ejercicio</label><input id="f-periodo" type="number" min="1900" value="2026"></div>
         <div><button class="btn secundario" id="btn-filtrar" type="button" style="width:100%">Aplicar filtros</button></div>
+        <div><button class="btn secundario" id="btn-limpiar" type="button" style="width:100%">Limpiar</button></div>
       </div>
     </div>
     <div class="acciones" style="margin:0 0 12px;">
@@ -129,7 +130,7 @@
     </div>
     <div class="tarjeta tabla-wrap" style="padding:0;">
       <table>
-        <thead><tr><th>ID</th><th>Instrumento (ID)</th><th>Mercado</th><th>Ejercicio</th><th>Secuencia</th><th>Fecha de pago</th><th>Dividendo</th><th>Origen</th><th>Fuente</th><th>Última modificación</th><th>Acciones</th></tr></thead>
+        <thead><tr><th>ID</th><th>Instrumento (ID)</th><th>Mercado</th><th>Ejercicio</th><th>Secuencia</th><th>Fecha de pago</th><th>Dividendo</th><th>Descripción</th><th>Factor de actualización</th><th>ISFUT</th><th>Origen</th><th>Fuente</th><th>Última modificación</th><th>Acciones</th></tr></thead>
         <tbody id="filas-calificaciones"></tbody>
       </table>
     </div>
@@ -149,6 +150,7 @@
     <div class="tab-panel" id="t-datos">
       <div class="tarjeta">
         <div class="grid-form">
+          <div><label for="c-mercado">Mercado (según el filtro del Mantenedor)</label><input id="c-mercado" disabled></div>
           <div><label for="c-instrumento">ID del instrumento</label><input id="c-instrumento" type="number" min="1" step="1"><p class="muted" style="margin:4px 0 0">ID numérico. La API aún no permite buscar por nemo.</p></div>
           <div><label for="c-secuencia">Secuencia del evento</label><input id="c-secuencia" type="number" min="0" step="1"></div>
           <div><label for="c-ejercicio">Año (ejercicio)</label><input id="c-ejercicio" type="number" min="1900" step="1"></div>
@@ -201,7 +203,8 @@
           <input id="archivo" type="file" accept=".csv">
         </div>
       </div>
-      <div class="acciones"><button class="btn secundario" id="btn-previsualizar">Previsualizar</button></div>
+      <div class="acciones"><button class="btn secundario" id="btn-previsualizar">Previsualizar</button><button class="btn secundario" id="btn-formato" type="button">Ver formato</button><button class="btn secundario" id="btn-cancelar-carga" type="button">Cancelar</button></div>
+      <pre id="formato-carga" class="estado" hidden style="white-space:pre-wrap;font-size:13px"></pre>
       <div id="msg-carga" class="estado" role="status" aria-live="polite" hidden></div>
     </div>
     <div class="tarjeta" id="bloque-preview" hidden>
@@ -381,7 +384,7 @@
       document.getElementById('btn-logout').hidden = false;
       document.getElementById('p').value = '';
       setMessage(loginMessage, 'Sesión iniciada.', 'ok');
-      irA('carga');
+      irA('mantenedor');
     } catch (error) {
       showLoginError(error);
     } finally {
@@ -551,6 +554,26 @@
     }
   });
 
+  document.getElementById('btn-formato').addEventListener('click', () => {
+    const formato = document.getElementById('formato-carga');
+    const prefijo = document.getElementById('tipo-carga').value === 'FACTOR' ? 'factor_' : 'monto_';
+    const columnas = ['ejercicio', 'mercado', 'instrumento', 'secuencia', 'fecha_pago', 'descripcion', 'dividendo'];
+    for (let n = 8; n <= 36; n++) columnas.push(prefijo + n);
+    formato.textContent = 'Archivo CSV de texto plano con encabezado en la primera fila. Columnas obligatorias:\n' + columnas.join(', ');
+    formato.hidden = !formato.hidden;
+  });
+
+  document.getElementById('btn-cancelar-carga').addEventListener('click', () => {
+    previewToken = null;
+    previewBlock.hidden = true;
+    previewRows.replaceChildren();
+    previewSummary.textContent = '';
+    confirmButton.disabled = true;
+    cargaMessage.hidden = true;
+    document.getElementById('archivo').value = '';
+    document.getElementById('formato-carga').hidden = true;
+  });
+
   confirmButton.addEventListener('click', async () => {
     if (!previewToken) {
       setMessage(cargaMessage, 'Primero debes obtener una previsualización válida.', 'error');
@@ -595,7 +618,7 @@
   function filaInformativa(mensaje) {
     const tr = document.createElement('tr');
     const td = celda(mensaje);
-    td.colSpan = 11;
+    td.colSpan = 14;
     tr.appendChild(td);
     filasCalificaciones.replaceChildren(tr);
   }
@@ -624,7 +647,7 @@
       filas.forEach(f => {
         const tr = document.createElement('tr');
         [f.id, f.instrumento, f.mercado, f.ejercicio, f.secuencia_evento, f.fecha_pago,
-          f.dividendo, ETIQUETAS_ORIGEN[f.origen] || f.origen,
+          f.dividendo, f.descripcion || '', f.factor_actualizacion, f.acogido_isfut ? 'Sí' : 'No', ETIQUETAS_ORIGEN[f.origen] || f.origen,
           ETIQUETAS_FUENTE[f.fuente_ingreso] || f.fuente_ingreso, f.fecha_ult_modificacion]
           .forEach(v => tr.appendChild(celda(v)));
         const acciones = document.createElement('td');
@@ -655,6 +678,12 @@
   }
 
   document.getElementById('btn-filtrar').addEventListener('click', cargarCalificaciones);
+  document.getElementById('btn-limpiar').addEventListener('click', () => {
+    document.getElementById('f-mercado').value = '';
+    document.getElementById('f-origen').value = '';
+    document.getElementById('f-periodo').value = '2026';
+    cargarCalificaciones();
+  });
 
   async function eliminarCalificacion(id) {
     if (!confirm('¿Eliminar la calificación #' + id + '? Esta acción no se puede deshacer.')) return;
@@ -682,6 +711,11 @@
   let modoIngreso = 'factores';
   let montosDesactualizados = false;
 
+  function mostrarMercado(codigo) {
+    const op = [...document.getElementById('f-mercado').options].find(o => o.value === String(codigo));
+    document.getElementById('c-mercado').value = op && op.value ? op.text : 'Sin mercado seleccionado';
+  }
+
   function resetIngreso() {
     editingId = null;
     modoIngreso = 'factores';
@@ -689,9 +723,10 @@
     document.getElementById('titulo-ingreso').textContent = 'Ingresar calificación';
     document.getElementById('c-instrumento').value = '';
     document.getElementById('c-secuencia').value = '';
-    document.getElementById('c-ejercicio').value = '';
+    document.getElementById('c-ejercicio').value = document.getElementById('f-periodo').value || '';
+    mostrarMercado(document.getElementById('f-mercado').value);
     document.getElementById('c-fecha').value = '';
-    document.getElementById('c-dividendo').value = '';
+    document.getElementById('c-dividendo').value = '0';
     document.getElementById('c-valor-historico').value = '0';
     document.getElementById('c-descripcion').value = '';
     document.getElementById('c-origen').value = 'CORREDOR';
@@ -739,6 +774,7 @@
       document.getElementById('c-ejercicio').value = c.ejercicio;
       document.getElementById('c-fecha').value = c.fecha_pago;
       document.getElementById('c-dividendo').value = c.dividendo;
+      mostrarMercado(c.mercado);
       document.getElementById('c-valor-historico').value = c.valor_historico;
       document.getElementById('c-descripcion').value = c.descripcion;
       document.getElementById('c-origen').value = c.origen;
