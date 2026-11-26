@@ -120,6 +120,8 @@
         <div><label for="f-origen">Origen</label>
           <select id="f-origen"><option value="">Todos</option><option value="CORREDOR">Corredor</option><option value="BOLSA">Bolsa</option></select></div>
         <div><label for="f-periodo">Ejercicio</label><input id="f-periodo" type="number" min="1900" value="2026"></div>
+        <div><label for="f-pendiente">Pendiente</label>
+          <select id="f-pendiente"><option value="">Todas</option><option value="true">Pendientes</option><option value="false">No pendientes</option></select></div>
         <div><button class="btn secundario" id="btn-filtrar" type="button" style="width:100%">Aplicar filtros</button></div>
         <div><button class="btn secundario" id="btn-limpiar" type="button" style="width:100%">Limpiar</button></div>
       </div>
@@ -130,7 +132,7 @@
     </div>
     <div class="tarjeta tabla-wrap" style="padding:0;">
       <table>
-        <thead><tr><th>ID</th><th>Instrumento (ID)</th><th>Mercado</th><th>Ejercicio</th><th>Secuencia</th><th>Fecha de pago</th><th>Dividendo</th><th>Descripción</th><th>Factor de actualización</th><th>ISFUT</th><th>Origen</th><th>Fuente</th><th>Última modificación</th><th>Acciones</th></tr></thead>
+        <thead><tr><th>ID</th><th>Instrumento (nemo)</th><th>Mercado</th><th>Ejercicio</th><th>Secuencia</th><th>Fecha de pago</th><th>Dividendo</th><th>Descripción</th><th>Factor de actualización</th><th>ISFUT</th><th>Origen</th><th>Fuente</th><th>Última modificación</th><th>Acciones</th></tr></thead>
         <tbody id="filas-calificaciones"></tbody>
       </table>
     </div>
@@ -152,7 +154,7 @@
         <div class="grid-form">
           <div><label for="c-mercado">Mercado (según el filtro del Mantenedor)</label><input id="c-mercado" disabled></div>
           <div><label for="c-instrumento">ID del instrumento</label><input id="c-instrumento" type="number" min="1" step="1"><p class="muted" style="margin:4px 0 0">ID numérico. La API aún no permite buscar por nemo.</p></div>
-          <div><label for="c-secuencia">Secuencia del evento</label><input id="c-secuencia" type="number" min="0" step="1"></div>
+          <div><label for="c-secuencia">Secuencia del evento (mayor a 10.000)</label><input id="c-secuencia" type="number" min="10001" step="1"></div>
           <div><label for="c-ejercicio">Año (ejercicio)</label><input id="c-ejercicio" type="number" min="1900" step="1"></div>
           <div><label for="c-fecha">Fecha de pago</label><input id="c-fecha" type="date"></div>
           <div><label for="c-dividendo">Dividendo</label><input id="c-dividendo" type="number" min="0" step="0.0001"></div>
@@ -635,6 +637,8 @@
     if (mercado) params.set('mercado', mercado);
     if (origen) params.set('origen', origen);
     if (ejercicio) params.set('ejercicio', ejercicio);
+    const pendiente = document.getElementById('f-pendiente').value;
+    if (pendiente) params.set('pendiente', pendiente);
     const query = params.toString();
     msgMantenedor.hidden = true;
     try {
@@ -646,7 +650,7 @@
       filasCalificaciones.replaceChildren();
       filas.forEach(f => {
         const tr = document.createElement('tr');
-        [f.id, f.instrumento, f.mercado, f.ejercicio, f.secuencia_evento, f.fecha_pago,
+        [f.id, f.instrumento_nemo || f.instrumento, f.mercado, f.ejercicio, f.secuencia_evento, f.fecha_pago,
           f.dividendo, f.descripcion || '', f.factor_actualizacion, f.acogido_isfut ? 'Sí' : 'No', ETIQUETAS_ORIGEN[f.origen] || f.origen,
           ETIQUETAS_FUENTE[f.fuente_ingreso] || f.fuente_ingreso, f.fecha_ult_modificacion]
           .forEach(v => tr.appendChild(celda(v)));
@@ -682,6 +686,7 @@
     document.getElementById('f-mercado').value = '';
     document.getElementById('f-origen').value = '';
     document.getElementById('f-periodo').value = '2026';
+    document.getElementById('f-pendiente').value = '';
     cargarCalificaciones();
   });
 
