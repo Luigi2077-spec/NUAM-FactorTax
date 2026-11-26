@@ -14,17 +14,18 @@ def a_texto(decimal):
 
 class CalificacionSerializer(serializers.ModelSerializer):
     mercado = serializers.IntegerField(source="instrumento.mercado.codigo", read_only=True)
+    instrumento_nemo = serializers.CharField(source="instrumento.nemo", read_only=True)
 
     class Meta:
         model = CalificacionTributaria
         fields = [
-            "id", "mercado", "instrumento", "ejercicio", "secuencia_evento", "fecha_pago",
+            "id", "mercado", "instrumento", "instrumento_nemo", "ejercicio", "secuencia_evento", "fecha_pago",
             "descripcion", "dividendo", "valor_historico", "factor_actualizacion",
             "acogido_isfut", "pendiente", "origen", "fuente_ingreso",
             "fecha_creacion", "fecha_ult_modificacion",
         ]
         # corredor, usuario_ult_mod y fuente_ingreso los pone el servidor, nunca el cliente
-        read_only_fields = ["id", "mercado", "fuente_ingreso", "fecha_creacion", "fecha_ult_modificacion"]
+        read_only_fields = ["id", "mercado", "instrumento_nemo", "fuente_ingreso", "fecha_creacion", "fecha_ult_modificacion"]
 
     def validate(self, attrs):
         # Rechaza campos desconocidos: corredor, id_corredor, rol, etc. (CP-SEC-12)
@@ -32,6 +33,12 @@ class CalificacionSerializer(serializers.ModelSerializer):
         if extras:
             raise serializers.ValidationError(
                 {"detail": "Campos no permitidos: " + ", ".join(sorted(map(str, extras)))}
+            )
+        # HU02: la secuencia del evento debe ser superior a 10.000 (la ingresa el corredor)
+        secuencia = attrs.get("secuencia_evento")
+        if secuencia is not None and secuencia <= 10000:
+            raise serializers.ValidationError(
+                {"detail": "La secuencia del evento debe ser superior a 10.000"}
             )
         # Clave única: ejercicio + instrumento + secuencia + corredor
         corredor = self.context["request"].user.corredor

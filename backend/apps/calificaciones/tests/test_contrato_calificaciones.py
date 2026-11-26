@@ -76,7 +76,7 @@ def _montos(valor="100"):
     return {str(n): valor for n in range(8, 37)}
 
 
-def _cuerpo(mundo, secuencia=1, instrumento=None, ejercicio=2025, **extra):
+def _cuerpo(mundo, secuencia=10001, instrumento=None, ejercicio=2025, **extra):
     datos = {
         "instrumento": (instrumento or mundo.abc).pk,
         "ejercicio": ejercicio,
@@ -146,9 +146,9 @@ def test_clave_duplicada_no_crea_segundo_registro(mundo):
 
 
 def test_filtros_por_mercado_origen_y_periodo(mundo):
-    _crear(mundo.corredor_a, _cuerpo(mundo, secuencia=1, instrumento=mundo.abc, ejercicio=2025))
-    _crear(mundo.corredor_a, _cuerpo(mundo, secuencia=2, instrumento=mundo.dec, ejercicio=2025, origen="BOLSA"))
-    _crear(mundo.corredor_a, _cuerpo(mundo, secuencia=3, instrumento=mundo.abc, ejercicio=2024))
+    _crear(mundo.corredor_a, _cuerpo(mundo, secuencia=10001, instrumento=mundo.abc, ejercicio=2025))
+    _crear(mundo.corredor_a, _cuerpo(mundo, secuencia=10002, instrumento=mundo.dec, ejercicio=2025, origen="BOLSA"))
+    _crear(mundo.corredor_a, _cuerpo(mundo, secuencia=10003, instrumento=mundo.abc, ejercicio=2024))
 
     def cuantos(**params):
         respuesta = mundo.corredor_a.get(URL, params)
@@ -213,8 +213,8 @@ def test_cp_sec_05_idor_corredor_a_no_puede_modificar_calificacion_de_corredor_b
 
 
 def test_cp_sec_06_corredor_solo_ve_registros_de_su_corredora(mundo):
-    de_a = _crear(mundo.corredor_a, _cuerpo(mundo, secuencia=1))
-    de_b = _crear(mundo.corredor_b, _cuerpo(mundo, secuencia=1))
+    de_a = _crear(mundo.corredor_a, _cuerpo(mundo, secuencia=10001))
+    de_b = _crear(mundo.corredor_b, _cuerpo(mundo, secuencia=10001))
     ids_a = [c["id"] for c in mundo.corredor_a.get(URL).json()]
     ids_b = [c["id"] for c in mundo.corredor_b.get(URL).json()]
     assert ids_a == [de_a["id"]]
@@ -310,7 +310,7 @@ def test_auditor_solo_puede_consultar(mundo):
     url = f"{URL}{creada['id']}/"
     assert mundo.auditor.get(URL).status_code == 200
     assert mundo.auditor.get(url).status_code == 200
-    assert mundo.auditor.post(URL, _cuerpo(mundo, secuencia=2), format="json").status_code == 403
+    assert mundo.auditor.post(URL, _cuerpo(mundo, secuencia=10002), format="json").status_code == 403
     assert mundo.auditor.patch(url, {"descripcion": "x"}, format="json").status_code == 403
     assert mundo.auditor.delete(url).status_code == 403
     assert CalificacionTributaria.objects.get(pk=creada["id"]).descripcion == ""
