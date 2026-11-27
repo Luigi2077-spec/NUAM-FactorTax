@@ -314,13 +314,40 @@
     document.getElementById('btn-logout').hidden = true;
   }
 
+  const ETIQUETAS_CAMPO = {
+    instrumento: 'Instrumento',
+    secuencia_evento: 'Secuencia del evento',
+    ejercicio: 'Año',
+    mercado: 'Mercado',
+    fecha_pago: 'Fecha de pago',
+    dividendo: 'Dividendo',
+    valor_historico: 'Valor histórico',
+    descripcion: 'Descripción',
+    non_field_errors: '',
+    detail: ''
+  };
+
   function requestErrorMessage(payload, fallback) {
-    if (payload && typeof payload === 'object') {
-      if (typeof payload.detail === 'string') return payload.detail;
-      if (typeof payload.detalle === 'string') return payload.detalle;
-      return JSON.stringify(payload);
-    }
-    return typeof payload === 'string' && payload ? payload : fallback;
+    if (typeof payload === 'string' && payload) return payload;
+    if (!payload || typeof payload !== 'object') return fallback;
+    const mensajes = [];
+    const recolectar = (valor, campo) => {
+      if (Array.isArray(valor)) {
+        valor.forEach(v => recolectar(v, campo));
+      } else if (valor && typeof valor === 'object') {
+        Object.entries(valor).forEach(([clave, v]) => recolectar(v, clave));
+      } else if (valor !== null && valor !== undefined) {
+        const texto = String(valor);
+        const etiqueta = ETIQUETAS_CAMPO[campo] ?? campo;
+        if (/no existe/i.test(texto) && etiqueta) {
+          mensajes.push(etiqueta + ': el registro indicado no existe o no está disponible para tu corredora.');
+        } else {
+          mensajes.push(etiqueta ? etiqueta + ': ' + texto : texto);
+        }
+      }
+    };
+    recolectar(payload, '');
+    return mensajes.length ? mensajes.join(' ') : fallback;
   }
 
   async function apiRequest(path, options, authenticated) {
