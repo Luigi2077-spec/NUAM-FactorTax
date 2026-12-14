@@ -222,6 +222,7 @@ CORS_ALLOWED_ORIGINS = [
     ).split(",")
     if o.strip()
 ]
+CORS_EXPOSE_HEADERS = ["Retry-After"]
 
 
 # --- Cabeceras básicas de seguridad ---
