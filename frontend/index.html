@@ -267,6 +267,8 @@
   let accessToken = null;
   let refreshToken = null;
   let previewToken = null;
+  let refreshPromise = null;
+  let sessionExpiryHandled = false;
 
   // Navegación entre pantallas
   function irA(id) {
@@ -299,9 +301,21 @@
   }
 
   function setMessage(element, message, type) {
-    element.textContent = message;
+    element.textContent = safeUserMessage(message);
     element.className = 'estado ' + type;
     element.hidden = false;
+  }
+
+  function safeUserMessage(message) {
+    let safeMessage = String(message || '');
+    [accessToken, refreshToken, previewToken].forEach(token => {
+      if (token) safeMessage = safeMessage.split(token).join('[token oculto]');
+    });
+    return safeMessage
+      .replace(/\b(?:token_class|token_type)\b\s*[:=]\s*[^,.;}\]]*/gi, '')
+      .replace(/\b(?:token_class|token_type)\b/gi, '')
+      .replace(/\b(?:access|refresh|token)\b\s*[:=]\s*[^,.;}\]]*/gi, '')
+      .replace(/\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\b/g, '[token oculto]');
   }
 
   function clearSession() {
@@ -350,23 +364,108 @@
     return mensajes.length ? mensajes.join(' ') : fallback;
   }
 
+  function sessionExpiredError() {
+    const error = new Error('Tu sesión expiró. Inicia sesión nuevamente.');
+    error.status = 401;
+    error.sessionExpired = true;
+    return error;
+  }
+
+  function expireSession() {
+    if (sessionExpiryHandled) return;
+    sessionExpiryHandled = true;
+    clearSession();
+    irA('login');
+    setMessage(loginMessage, 'Tu sesión expiró. Inicia sesión nuevamente.', 'error');
+  }
+
+  function renewSession() {
+    if (!refreshPromise) {
+      refreshPromise = (async () => {
+        try {
+          if (!refreshToken) throw new Error('No hay refresh token disponible.');
+          const response = await fetch(apiUrl('/api/auth/refresh/'), {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ refresh: refreshToken })
+          });
+          const payload = response.status === 204 ? null : await response.json();
+          if (
+            !response.ok
+            || !payload
+            || typeof payload.access !== 'string'
+            || !payload.access
+            || typeof payload.refresh !== 'string'
+            || !payload.refresh
+          ) {
+            throw new Error('La API no devolvió los tokens de sesión esperados.');
+          }
+          accessToken = payload.access;
+          refreshToken = payload.refresh;
+        } catch (error) {
+          expireSession();
+          throw sessionExpiredError();
+        }
+      })().finally(() => {
+        refreshPromise = null;
+      });
+    }
+    return refreshPromise;
+  }
+
+  function apiError(response, payload) {
+    const error = new Error(safeUserMessage(
+      requestErrorMessage(payload, 'La solicitud no pudo completarse.')
+    ));
+    error.status = response.status;
+    error.retryAfter = response.headers.get('Retry-After');
+    return error;
+  }
+
   async function apiRequest(path, options, authenticated) {
     const requestOptions = Object.assign({}, options || {});
     requestOptions.headers = Object.assign({}, requestOptions.headers || {});
+    const requestAccessToken = accessToken;
     if (authenticated) {
       if (!accessToken) throw new Error('Inicia sesión antes de continuar.');
       requestOptions.headers.Authorization = 'Bearer ' + accessToken;
     }
 
-    const response = await fetch(apiUrl(path), requestOptions);
-    const payload = response.status === 204 ? null : await response.json();
-    if (!response.ok) {
-      const error = new Error(requestErrorMessage(payload, 'La solicitud no pudo completarse.'));
-      error.status = response.status;
-      error.retryAfter = response.headers.get('Retry-After');
-      throw error;
+    const fetchPayload = async () => {
+      const response = await fetch(apiUrl(path), requestOptions);
+      const payload = response.status === 204 ? null : await response.json();
+      return { response: response, payload: payload };
+    };
+
+    let result = await fetchPayload();
+    if (
+      authenticated
+      && result.response.status === 401
+      && result.payload
+      && result.payload.code === 'token_not_valid'
+    ) {
+      if (accessToken === requestAccessToken) {
+        await renewSession();
+      } else if (!accessToken) {
+        expireSession();
+        throw sessionExpiredError();
+      }
+
+      requestOptions.headers.Authorization = 'Bearer ' + accessToken;
+      if (path === '/api/auth/logout/') {
+        requestOptions.body = JSON.stringify({ refresh: refreshToken });
+      }
+      result = await fetchPayload();
+      if (result.response.status === 401) {
+        expireSession();
+        throw sessionExpiredError();
+      }
     }
-    return payload;
+
+    if (!result.response.ok) {
+      throw apiError(result.response, result.payload);
+    }
+    return result.payload;
   }
 
   function showLoginError(error) {
@@ -408,6 +507,7 @@
       }
       accessToken = payload.access;
       refreshToken = payload.refresh;
+      sessionExpiryHandled = false;
       previewToken = null;
       document.getElementById('usuario-actual').textContent = email;
       document.getElementById('btn-logout').hidden = false;
@@ -435,6 +535,7 @@
       irA('login');
       setMessage(loginMessage, 'Sesión cerrada.', 'ok');
     } catch (error) {
+      if (error.sessionExpired) return;
       if (error.status === 401) {
         clearSession();
         irA('login');
@@ -874,7 +975,7 @@
         return;
       }
       msgCalc.className = 'estado error';
-      msgCalc.textContent = error.message || 'No fue posible calcular los factores.';
+      msgCalc.textContent = safeUserMessage(error.message || 'No fue posible calcular los factores.');
       msgCalc.hidden = false;
     }
   });
