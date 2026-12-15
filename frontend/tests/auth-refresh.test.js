@@ -7,6 +7,11 @@ const vm = require('node:vm');
 const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
 
+test('el formulario limita correo a 254 y contraseña a 128 caracteres', () => {
+  assert.match(html, /<input id="u" type="email" maxlength="254"/);
+  assert.match(html, /<input id="p" type="password" maxlength="128"/);
+});
+
 class FakeElement {
   constructor(id) {
     this.id = id;

@@ -10,13 +10,14 @@ import logging
 
 from redis.exceptions import RedisError
 
-from rest_framework import status
+from rest_framework import serializers, status
 from rest_framework.exceptions import AuthenticationFailed
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from rest_framework_simplejwt.views import TokenObtainPairView
+from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.exceptions import TokenError
 
@@ -27,9 +28,25 @@ from apps.cuentas.serializers import (
     CrearUsuarioSerializer,
     CambiarPasswordSerializer,
 )
+from apps.cuentas.validators import MAXIMO_LONGITUD_PASSWORD
 
 
 logger = logging.getLogger(__name__)
+
+
+class LoginTokenObtainPairSerializer(TokenObtainPairSerializer):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields[self.username_field] = serializers.CharField(
+            max_length=254,
+            write_only=True,
+        )
+        self.fields["password"] = serializers.CharField(
+            max_length=MAXIMO_LONGITUD_PASSWORD,
+            write_only=True,
+            trim_whitespace=False,
+            style={"input_type": "password"},
+        )
 
 
 class LoginProtegidoView(TokenObtainPairView):
@@ -38,6 +55,7 @@ class LoginProtegidoView(TokenObtainPairView):
     """
 
     permission_classes = [AllowAny]
+    serializer_class = LoginTokenObtainPairSerializer
 
     @staticmethod
     def respuesta_bloqueo(segundos):
