@@ -15,9 +15,11 @@ de seguridad del sistema.
 from uuid import uuid4
 
 import pytest
+from rest_framework.exceptions import ValidationError
 from rest_framework.test import APIClient
 
 from apps.cuentas.models import Rol, Usuario
+from apps.cuentas.views import LoginTokenObtainPairSerializer
 
 
 @pytest.fixture
@@ -177,3 +179,17 @@ def test_usuario_inactivo_no_puede_iniciar_sesion(
 
     assert "access" not in respuesta.data
     assert "refresh" not in respuesta.data
+
+
+def test_campos_login_limitan_correo_y_password():
+    serializer = LoginTokenObtainPairSerializer()
+
+    assert serializer.fields["email"].max_length == 254
+    assert serializer.fields["email"].run_validation("a" * 254)
+    with pytest.raises(ValidationError):
+        serializer.fields["email"].run_validation("a" * 255)
+
+    assert serializer.fields["password"].max_length == 128
+    assert len(serializer.fields["password"].run_validation("x" * 128)) == 128
+    with pytest.raises(ValidationError):
+        serializer.fields["password"].run_validation("x" * 129)
