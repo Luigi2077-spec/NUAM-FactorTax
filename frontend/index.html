@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Prototipo FactorTax</title>
+<title>FactorTax</title>
 <style>
   :root {
     --primario: #172b3d;
@@ -20,6 +20,8 @@
     --fuente: Arial, Helvetica, sans-serif;
   }
   * { box-sizing: border-box; }
+  [hidden] {
+  display: none !important;}
   body { margin: 0; font-family: var(--fuente); color: var(--texto); background: var(--fondo); }
   header { background: var(--primario); color: #fff; padding: 14px 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
   header h1 { font-size: 18px; margin: 0; }
@@ -63,31 +65,449 @@
   .muestra .color { width: 64px; height: 44px; border-radius: var(--radio); border: 1px solid var(--borde); }
   .tipografia h3 { margin: 0; }
   .tipografia p { margin: 4px 0 12px; }
-  .login-caja { max-width: 380px; margin: 24px auto; }
-  @media (max-width: 600px) {
-    main { padding: 12px; }
-    h2 { font-size: 18px; }
-    .campos-29 { grid-template-columns: 1fr 1fr; }
-    .acciones .btn { flex: 1 1 100%; text-align: center; }
+  .login-caja {
+  max-width: 440px;
+  margin: 40px auto;
+  padding: 32px;
+  border-radius: 14px;
+  border: 1px solid #dbe4eb;
+  box-shadow: 0 12px 35px rgba(23, 43, 61, 0.08);
   }
-</style>
+
+  #login h2 {
+    text-align: center;
+    font-size: 28px;
+    font-weight: 700;
+    margin-top: 35px;
+  }
+
+  #login > .descripcion {
+    text-align: center;
+    margin-top: 10px;
+  }
+
+  .login-caja input {
+    padding: 13px 14px;
+    border-radius: 8px;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+
+  .login-caja input:focus {
+    border-color: var(--acento);
+    box-shadow: 0 0 0 3px rgba(46, 125, 107, 0.12);
+  }
+
+  #btn-login {
+    width: 100%;
+    padding: 13px;
+    border-radius: 8px;
+    font-weight: 600;
+  }
+
+  .login-caja .acciones {
+    margin-top: 24px;
+  }
+    @media (max-width: 600px) {
+      main { padding: 12px; }
+      h2 { font-size: 18px; }
+      .campos-29 { grid-template-columns: 1fr 1fr; }
+      .acciones .btn { flex: 1 1 100%; text-align: center; }
+      .login-caja {
+        margin: 24px auto;
+        padding: 22px;
+      }
+
+      #login h2 {
+        font-size: 24px;
+        margin-top: 24px;
+      }
+
+    }
+
+    /* =========================================
+   MANTENEDOR FACTORTAX
+   Diseño basado en los bocetos originales
+    ========================================= */
+
+    #mantenedor .filtros {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(150px, 1fr));
+      gap: 16px;
+      align-items: end;
+    }
+
+    #mantenedor .filtros > div:nth-child(5),
+    #mantenedor .filtros > div:nth-child(6) {
+      display: flex;
+      align-items: end;
+    }
+
+    #mantenedor .filtros button {
+      width: 100%;
+      min-height: 42px;
+    }
+
+    #mantenedor .tarjeta {
+      border-radius: 10px;
+    }
+
+    #mantenedor .tabla-wrap {
+      margin-top: 8px;
+      border-radius: 10px;
+    }
+
+    #mantenedor table {
+      min-width: 1400px;
+      font-size: 13px;
+    }
+
+    #mantenedor th {
+      background: #edf2f6;
+      color: #34495e;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    #mantenedor td {
+      white-space: nowrap;
+    }
+
+    #mantenedor tbody tr:hover {
+      background: #f1f7fa;
+    }
+
+    #mantenedor .acciones {
+      margin-top: 18px;
+      margin-bottom: 18px;
+    }
+
+    @media (max-width: 900px) {
+      #mantenedor .filtros {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 600px) {
+      #mantenedor .filtros {
+        grid-template-columns: 1fr;
+      }
+
+      #mantenedor table {
+        min-width: 1100px;
+      }
+    }
+
+    /* =========================================
+   CARGA MASIVA FACTORTAX
+    ========================================= */
+
+    #carga .tarjeta {
+      border-radius: 12px;
+      border: 1px solid #dce5eb;
+      box-shadow: 0 4px 16px rgba(23, 43, 61, 0.05);
+    }
+
+    #carga .grid-form {
+      gap: 20px;
+    }
+
+    #tipo-carga {
+      border: 2px solid #d1dde5;
+      background: #f8fafc;
+      font-weight: 600;
+      padding: 13px;
+    }
+
+    #archivo {
+      padding: 14px;
+      border: 2px dashed #b7cbd5;
+      background: #f8fbfc;
+      cursor: pointer;
+    }
+
+    #archivo:hover {
+      border-color: #2e7d6b;
+      background: #f0f8f5;
+    }
+
+    #carga .acciones {
+      margin-top: 22px;
+    }
+
+    #bloque-preview {
+      border-top: 4px solid #2e7d6b;
+    }
+
+    #bloque-preview h3 {
+      color: #172b3d;
+    }
+
+    #bloque-preview table {
+      min-width: 650px;
+    }
+
+    #bloque-preview th {
+      background: #edf3f6;
+    }
+
+    #bloque-preview tbody tr:hover {
+      background: #f4f9fb;
+    }
+
+    #resumen-preview {
+      padding: 14px;
+      background: #eef6f3;
+      border-radius: 8px;
+      font-weight: 600;
+      color: #245c50;
+    }
+
+    #btn-confirmar:not(:disabled) {
+      background: #2e7d6b;
+      border-color: #2e7d6b;
+    }
+
+    #btn-confirmar:disabled {
+      background: #d5dde3;
+      border-color: #b8c4cc;
+      color: #697985;
+      cursor: not-allowed;
+    }
+
+    /* =========================================
+   INGRESO DE CALIFICACIONES
+    ========================================= */
+
+    #ingreso .tabs {
+      display: flex;
+      gap: 8px;
+      border-bottom: 2px solid #dce5eb;
+      margin-bottom: 22px;
+    }
+
+    #ingreso .tabs button {
+      padding: 12px 20px;
+      border-radius: 8px 8px 0 0;
+      font-weight: 600;
+      transition: background 0.2s, color 0.2s;
+    }
+
+    #ingreso .tabs button:hover {
+      background: #edf4f7;
+    }
+
+    #ingreso .tabs button.activo {
+      background: #e8f3ef;
+      color: #245c50;
+      border-bottom: 3px solid #2e7d6b;
+    }
+
+    #ingreso .tarjeta {
+      border-radius: 12px;
+      border: 1px solid #dce5eb;
+      box-shadow: 0 4px 16px rgba(23, 43, 61, 0.05);
+    }
+
+    #ingreso .grid-form {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    #ingreso label {
+      font-weight: 600;
+      color: #40586b;
+    }
+
+    #ingreso input,
+    #ingreso select {
+      min-height: 42px;
+    }
+
+    #ingreso .campos-29 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    #ingreso .campos-29 > div {
+      padding: 10px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+    }
+
+    #ingreso .campos-29 input {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    #ingreso .acciones {
+      justify-content: flex-end;
+      margin-top: 24px;
+    }
+
+    #msg-suma {
+      margin-top: 20px;
+      font-weight: 600;
+    }
+
+    /* Tablets */
+    @media (max-width: 900px) {
+      #ingreso .grid-form,
+      #ingreso .campos-29 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    /* Celulares */
+    @media (max-width: 600px) {
+      #ingreso .grid-form,
+      #ingreso .campos-29 {
+        grid-template-columns: 1fr;
+      }
+
+      #ingreso .tabs button {
+        padding: 10px 12px;
+        font-size: 12px;
+      }
+
+      #ingreso .acciones {
+        justify-content: stretch;
+      }
+    }
+
+    /* AUDITORIA: continuidad visual con los bocetos FactorTax */
+    #auditoria .tarjeta {
+      border-color: #dce5eb;
+      border-radius: 12px;
+      box-shadow: 0 4px 16px rgba(23, 43, 61, 0.05);
+    }
+    #auditoria .tarjeta h3 {
+      margin: 0 0 18px;
+      font-size: 18px;
+      color: var(--primario);
+    }
+    #auditoria .filtros {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+    #auditoria .filtros > div { min-width: 0; }
+    #auditoria input, #auditoria select { min-height: 42px; }
+    #auditoria .acciones { align-items: center; }
+    #auditoria .tabla-wrap {
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      max-width: 100%;
+    }
+    #auditoria table { min-width: 940px; font-size: 13px; }
+    #auditoria th {
+      background: #edf2f6;
+      color: #34495e;
+      white-space: nowrap;
+    }
+    #auditoria td { vertical-align: top; }
+    #auditoria tbody tr:hover { background: #f4f9fb; }
+    #auditoria td:nth-child(5),
+    #auditoria td:nth-child(6) {
+      min-width: 210px;
+      max-width: 320px;
+      overflow-wrap: anywhere;
+      white-space: pre-wrap;
+      font-family: Consolas, monospace;
+      font-size: 12px;
+    }
+    #aud-paginacion { font-weight: 600; }
+    @media (max-width: 900px) {
+      #auditoria .filtros { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 600px) {
+      #auditoria .filtros { grid-template-columns: 1fr; }
+      #auditoria .acciones .btn { flex: 1 1 auto; }
+    }
+
+        /* Corrección del desplazamiento en las pestañas de Ingreso */
+
+    #ingreso .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      overflow: visible;
+      height: auto;
+      max-height: none;
+      gap: 8px;
+    }
+
+    #ingreso .tabs button {
+      flex: 0 1 auto;
+      min-width: 0;
+      white-space: normal;
+    }
+
+    /* Campos tributarios ligeramente más compactos */
+
+    #ingreso .campos-29 {
+      gap: 12px;
+    }
+
+    #ingreso .campos-29 > div {
+      padding: 8px 10px;
+    }
+
+    #ingreso .campos-29 input {
+      min-height: 38px;
+    }
+  </style>
 </head>
 <body>
 
 <header>
-  <h1>FactorTax · Mantenedor de calificaciones tributarias</h1>
+  <h1>FACTORTAX</h1>
+
   <div class="usuario">
     <span id="usuario-actual">Sin sesión</span>
-    <button class="btn secundario" id="btn-logout" type="button" hidden>Cerrar sesión</button>
+
+    <button
+      class="btn secundario"
+      id="btn-logout"
+      type="button"
+      hidden>
+      Cerrar sesión
+    </button>
   </div>
 </header>
 
-<nav id="nav">
-  <button data-pantalla="login" class="activo">Login</button>
-  <button data-pantalla="mantenedor">Mantenedor</button>
-  <button data-pantalla="ingreso">Ingreso</button>
-  <button data-pantalla="carga">Carga masiva</button>
-  <button data-pantalla="estilo">Guía de estilo</button>
+<nav id="nav" hidden aria-label="Navegación principal">
+  <button
+    type="button"
+    data-pantalla="mantenedor"
+    data-rol="corredor"
+    hidden>
+    Mantenedor
+  </button>
+
+  <button
+    type="button"
+    data-pantalla="ingreso"
+    data-rol="corredor"
+    hidden>
+    Ingreso
+  </button>
+
+  <button
+    type="button"
+    data-pantalla="carga"
+    data-rol="corredor"
+    hidden>
+    Carga masiva
+  </button>
+
+  <button
+    type="button"
+    data-pantalla="auditoria"
+    data-rol="auditor"
+    hidden>
+    Auditoría
+  </button>
 </nav>
 
 <main>
@@ -99,19 +519,18 @@
     <p class="descripcion">Ingresa con el correo y la contraseña de tu cuenta FactorTax.</p>
     <div class="tarjeta login-caja">
       <div class="grid-form" style="grid-template-columns: 1fr;">
-        <div><label for="u">Correo</label><input id="u" type="email" autocomplete="username" placeholder="ej. corredor@correo.cl"></div>
-        <div><label for="p">Contraseña</label><input id="p" type="password" autocomplete="current-password"></div>
+        <div><label for="u">Correo</label><input id="u" type="email" autocomplete="username" placeholder="Ej: corredor@correo.cl"></div>
+        <div><label for="p">Contraseña</label><input id="p" type="password" autocomplete="current-password" placeholder="********"></div>
       </div>
       <div class="acciones"><button class="btn" id="btn-login" type="button">Ingresar</button></div>
       <div id="login-msg" class="estado error" role="alert" aria-live="assertive" hidden></div>
     </div>
-    <p class="muted">Desarrollo local: la API usa <code>http://localhost:8000</code>. Configura <code>API_BASE_URL</code> en este archivo y sirve el frontend desde un origen permitido por CORS (localhost:5500, 127.0.0.1:5500 o localhost:5173).</p>
   </section>
 
   <!-- 2. MANTENEDOR -->
   <section class="pantalla" id="mantenedor">
-    <h2>Mantenedor de calificaciones</h2>
-    <p class="descripcion">Calificaciones de tu corredora, consultadas en la API del servidor.</p>
+    <h2>Calificaciones Tributarias</h2>
+    <p class="descripcion">Consulta, administra y actualiza las calificaciones tributarias correspondientes a tu corredora.</p>
     <div id="msg-mantenedor" class="estado" role="status" aria-live="polite" hidden></div>
     <div class="tarjeta">
       <div class="filtros">
@@ -144,9 +563,15 @@
     <p class="descripcion">Los datos se guardan en la API del servidor. Los factores los calcula el servidor.</p>
     <div id="msg-ingreso" class="estado" role="status" aria-live="polite" hidden></div>
     <div class="tabs" role="tablist">
-      <button class="activo" data-tab="t-datos">1. Datos básicos</button>
-      <button data-tab="t-montos">2. Montos (29)</button>
-      <button data-tab="t-factores">3. Factores (29)</button>
+      <button type="button" class="activo" data-tab="t-datos">
+        1. Datos básicos
+      </button>
+      <button type="button" data-tab="t-montos">
+        2. Montos tributarios
+      </button>
+      <button type="button" data-tab="t-factores">
+        3. Factores tributarios
+      </button>
     </div>
 
     <div class="tab-panel" id="t-datos">
@@ -170,7 +595,7 @@
 
     <div class="tab-panel" id="t-montos" hidden>
       <div class="tarjeta">
-        <p class="muted">Ingresa los montos y calcula los factores en el servidor.</p>
+        <p class="descripcion">Ingresa los montos correspondientes a cada categoría tributaria. Al presionar Calcular factores, el sistema realizará el cálculo y mostrará los resultados en la siguiente pestaña.</p>
         <div class="campos-29" id="grid-montos"></div>
         <div class="acciones"><button class="btn" id="btn-calcular" type="button">Calcular factores</button></div>
         <div id="msg-calc" class="estado ok" hidden></div>
@@ -179,9 +604,9 @@
 
     <div class="tab-panel" id="t-factores" hidden>
       <div class="tarjeta">
-        <p class="muted">Si calculaste desde montos, los factores vienen del servidor. Puedes editarlos; la suma de los factores 8 al 16 no puede superar 1 (el servidor valida igualmente).</p>
+        <p class="descripcion">Revisa los factores tributarios antes de guardar la calificación. La suma de los factores 8 al 16 no puede superar 1. Esta validación también se realiza en el servidor.</p>
         <div class="campos-29" id="grid-factores"></div>
-        <div id="msg-suma" class="estado ok">Suma factores 8 al 16: 0.00000000 ✔</div>
+          <div id="msg-suma" class="estado" role="status" aria-live="polite"></div>
         <div class="acciones">
           <button class="btn" id="btn-guardar" type="button">Guardar calificación</button>
           <button class="btn secundario" id="btn-cancelar" type="button">Cancelar</button>
@@ -192,8 +617,8 @@
 
   <!-- 4. CARGA MASIVA -->
   <section class="pantalla" id="carga">
-    <h2>Carga masiva por archivo CSV</h2>
-    <p class="descripcion">Previsualiza el CSV, revisa las filas y confirma la carga. Requiere una sesión activa con permisos de corredor.</p>
+    <h2>Carga masiva de calificaciones</h2>
+    <p class="descripcion">Selecciona un archivo CSV de factores o montos, revisa los resultados y confirma únicamente las filas válidas.</p>
     <div class="tarjeta">
       <div class="grid-form" style="grid-template-columns: 1fr;">
         <div>
@@ -222,60 +647,202 @@
     </div>
   </section>
 
-  <!-- 5. GUÍA DE ESTILO -->
-  <section class="pantalla" id="estilo">
-    <h2>Guía de estilo</h2>
-    <p class="descripcion">Guía de estilo (PI, sección 4.6): colores, tipografía y componentes usados en todas las pantallas.</p>
+  <!-- 5. AUDITORÍA -->
+  <section class="pantalla" id="auditoria">
+    <h2>Bitácora de auditoría</h2>
+    <p class="descripcion">
+      Consulta de movimientos y operaciones registradas en FactorTax.
+    </p>
+
+    <div id="msg-auditoria"
+        class="estado"
+        role="status"
+        aria-live="polite"
+        hidden></div>
+
     <div class="tarjeta">
-      <h3 style="margin-top:0">Colores</h3>
-      <div class="muestra">
-        <div><div class="color" style="background:#172b3d"></div><span class="muted">Primario #172b3d</span></div>
-        <div><div class="color" style="background:#446071"></div><span class="muted">Secundario #446071</span></div>
-        <div><div class="color" style="background:#f5f8fa"></div><span class="muted">Fondo #f5f8fa</span></div>
-        <div><div class="color" style="background:#2e7d6b"></div><span class="muted">Acento #2e7d6b</span></div>
-        <div><div class="color" style="background:#b3261e"></div><span class="muted">Error #b3261e</span></div>
+      <h3>Filtros de búsqueda</h3>
+
+      <div class="filtros">
+        <div>
+          <label for="aud-fecha-desde">Fecha desde</label>
+          <input id="aud-fecha-desde" type="date">
+        </div>
+
+        <div>
+          <label for="aud-fecha-hasta">Fecha hasta</label>
+          <input id="aud-fecha-hasta" type="date">
+        </div>
+
+        <div>
+          <label for="aud-usuario">ID de usuario</label>
+          <input id="aud-usuario" type="number" min="1" step="1">
+        </div>
+
+        <div>
+          <label for="aud-calificacion">ID de calificación</label>
+          <input id="aud-calificacion" type="number" min="1" step="1">
+        </div>
+
+        <div>
+          <label for="aud-accion">Acción</label>
+          <select id="aud-accion">
+            <option value="">Todas</option>
+            <option value="INGRESO">Ingreso</option>
+            <option value="MODIFICACION">Modificación</option>
+            <option value="ELIMINACION">Eliminación</option>
+            <option value="CARGA">Carga masiva</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="acciones">
+        <button class="btn" id="btn-aud-buscar" type="button">
+          Buscar
+        </button>
+
+        <button class="btn secundario" id="btn-aud-limpiar" type="button">
+          Limpiar
+        </button>
       </div>
     </div>
-    <div class="tarjeta tipografia">
-      <h3 style="margin-top:0">Tipografía</h3>
-      <h2>Título de sección (20 px)</h2>
-      <p>Texto de cuerpo (14 px). Arial, color primario.</p>
-      <p class="muted">Texto de apoyo (13 px), color secundario.</p>
-    </div>
+
     <div class="tarjeta">
-      <h3 style="margin-top:0">Componentes</h3>
-      <div class="acciones" style="margin-top:0">
-        <button class="btn">Principal</button>
-        <button class="btn secundario">Secundario</button>
-        <button class="btn peligro">Eliminar</button>
+      <h3>Movimientos registrados</h3>
+
+      <div class="tabla-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Fecha y hora</th>
+              <th>Usuario</th>
+              <th>Acción</th>
+              <th>Calificación</th>
+              <th>Valor anterior</th>
+              <th>Valor nuevo</th>
+            </tr>
+          </thead>
+
+          <tbody id="filas-auditoria">
+            <tr>
+              <td colspan="6">
+                Presiona Buscar para consultar la bitácora.
+              </td>
+            </tr>
+          </tbody>
+        </table>
       </div>
-      <div style="margin-top:12px;" class="muestra">
-        <span class="badge b-manual">Manual</span>
-        <span class="badge b-archivo">Archivo</span>
-        <span class="badge b-sistema">Sistema</span>
+
+      <div class="acciones" style="align-items:center;">
+        <button
+          class="btn secundario"
+          id="btn-aud-anterior"
+          type="button"
+          disabled>
+          Anterior
+        </button>
+
+        <span id="aud-paginacion" class="muted">
+          Página 1
+        </span>
+
+        <button
+          class="btn secundario"
+          id="btn-aud-siguiente"
+          type="button"
+          disabled>
+          Siguiente
+        </button>
       </div>
-      <div class="estado ok">Mensaje de éxito</div>
-      <div class="estado error">Mensaje de error</div>
     </div>
   </section>
-
 </main>
 
 <script>
   // Cambiar esta URL cuando la API local no esté disponible en localhost:8000.
-  const API_BASE_URL = 'http://localhost:8000';
+  const API_BASE_URL = 'http://127.0.0.1:8000';
   let accessToken = null;
   let refreshToken = null;
   let previewToken = null;
   let refreshPromise = null;
   let sessionExpiryHandled = false;
+  let usuarioActual = null;
+  let rolActual = null;
+
+  function configurarMenuPorRol(rol) {
+  const nav = document.getElementById('nav');
+
+  const rolesPermitidos = ['corredor', 'auditor'];
+
+  if (!rolesPermitidos.includes(rol)) {
+    nav.hidden = true;
+
+    document.querySelectorAll('#nav button').forEach(button => {
+      button.hidden = true;
+    });
+
+    return false;
+  }
+
+  document.querySelectorAll('#nav button').forEach(button => {
+    button.hidden = button.dataset.rol !== rol;
+  });
+
+  nav.hidden = false;
+
+  return true;
+  }
 
   // Navegación entre pantallas
   function irA(id) {
-    document.querySelectorAll('.pantalla').forEach(s => s.classList.toggle('activa', s.id === id));
-    document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('activo', b.dataset.pantalla === id));
-    window.scrollTo(0, 0);
-    if (id === 'mantenedor') cargarCalificaciones();
+  const pantallasCorredor = [
+    'mantenedor',
+    'ingreso',
+    'carga'
+  ];
+
+  const pantallasAuditor = [
+    'auditoria'
+  ];
+
+  let permitido = false;
+
+  if (id === 'login') {
+    permitido = true;
+  } else if (accessToken && rolActual === 'corredor') {
+    permitido = pantallasCorredor.includes(id);
+  } else if (accessToken && rolActual === 'auditor') {
+    permitido = pantallasAuditor.includes(id);
+  }
+
+  if (!permitido) {
+    return;
+  }
+
+  document.querySelectorAll('.pantalla').forEach(pantalla => {
+    pantalla.classList.toggle(
+      'activa',
+      pantalla.id === id
+    );
+  });
+
+  document.querySelectorAll('#nav button').forEach(button => {
+    button.classList.toggle(
+      'activo',
+      button.dataset.pantalla === id
+    );
+  });
+
+  window.scrollTo(0, 0);
+
+  if (id === 'mantenedor') {
+    cargarCalificaciones();
+  }
+
+  if (id === 'auditoria') {
+  cargarAuditoria();
+  }
+
   }
   document.querySelectorAll('#nav button').forEach(b => b.addEventListener('click', () => irA(b.dataset.pantalla)));
   document.querySelectorAll('[data-ir]').forEach(b => b.addEventListener('click', () => irA(b.dataset.ir)));
@@ -322,10 +889,26 @@
     accessToken = null;
     refreshToken = null;
     previewToken = null;
+
+    usuarioActual = null;
+    rolActual = null;
+
+    configurarMenuPorRol(null);
+
     confirmButton.disabled = true;
     previewBlock.hidden = true;
-    document.getElementById('usuario-actual').textContent = 'Sin sesión';
-    document.getElementById('btn-logout').hidden = true;
+
+    document.getElementById(
+      'usuario-actual'
+    ).textContent = 'Sin sesión';
+
+    document.getElementById(
+      'btn-logout'
+    ).hidden = true;
+
+    document.getElementById(
+      'p'
+    ).value = '';
   }
 
   const ETIQUETAS_CAMPO = {
@@ -507,19 +1090,64 @@
       }
       accessToken = payload.access;
       refreshToken = payload.refresh;
+
       sessionExpiryHandled = false;
       previewToken = null;
-      document.getElementById('usuario-actual').textContent = email;
-      document.getElementById('btn-logout').hidden = false;
+
+      // Consultar el perfil autenticado.
+      const perfil = await apiRequest(
+        '/api/auth/me/',
+        {},
+        true
+      );
+
+      // Validar la respuesta del servidor.
+      if (
+        !perfil ||
+        !['corredor', 'auditor'].includes(perfil.rol)
+      ) {
+        throw new Error(
+          'Tu cuenta no tiene un rol habilitado para esta interfaz.'
+        );
+      }
+
+      usuarioActual = perfil;
+      rolActual = perfil.rol;
+
+      // Configurar navegación.
+      configurarMenuPorRol(rolActual);
+
+      // Mostrar información del usuario.
+      document.getElementById(
+        'usuario-actual'
+      ).textContent = perfil.nombre + ' (' + perfil.rol + ')';
+
+      document.getElementById(
+        'btn-logout'
+      ).hidden = false;
+
       document.getElementById('p').value = '';
-      setMessage(loginMessage, 'Sesión iniciada.', 'ok');
-      irA('mantenedor');
-    } catch (error) {
-      showLoginError(error);
-    } finally {
-      button.disabled = false;
-    }
-  });
+
+      setMessage(
+        loginMessage,
+        'Sesión iniciada correctamente.',
+        'ok'
+      );
+
+      // Redirigir según el rol.
+      if (rolActual === 'corredor') {
+        irA('mantenedor');
+      } else if (rolActual === 'auditor') {
+        irA('auditoria');
+      }
+      } catch (error) {
+        clearSession();
+        irA('login');
+        showLoginError(error);
+      } finally {
+        button.disabled = false;
+      }
+      });
 
   document.getElementById('btn-logout').addEventListener('click', async () => {
     const button = document.getElementById('btn-logout');
@@ -772,7 +1400,7 @@
     try {
       const filas = await apiRequest('/api/calificaciones/' + (query ? '?' + query : ''), {}, true);
       if (!filas.length) {
-        filaInformativa('No hay calificaciones con esos filtros.');
+        filaInformativa('No hay calificaciones para mostrar');
         return;
       }
       filasCalificaciones.replaceChildren();
@@ -1025,6 +1653,249 @@
       btnGuardar.disabled = false;
     }
   });
+
+
+    // =====================================================
+  // AUDITORÍA: consulta, filtros y paginación
+  // =====================================================
+
+  const filasAuditoria = document.getElementById('filas-auditoria');
+  const msgAuditoria = document.getElementById('msg-auditoria');
+  const audPaginacion = document.getElementById('aud-paginacion');
+
+  const btnAudAnterior = document.getElementById('btn-aud-anterior');
+  const btnAudSiguiente = document.getElementById('btn-aud-siguiente');
+  const btnAudBuscar = document.getElementById('btn-aud-buscar');
+  const btnAudLimpiar = document.getElementById('btn-aud-limpiar');
+
+  let paginaAuditoria = 1;
+  const porPaginaAuditoria = 20;
+  let totalAuditoria = 0;
+
+
+  function mostrarMensajeTablaAuditoria(mensaje) {
+    const fila = document.createElement('tr');
+    const celda = document.createElement('td');
+
+    celda.colSpan = 6;
+    celda.textContent = mensaje;
+
+    fila.appendChild(celda);
+    filasAuditoria.replaceChildren(fila);
+  }
+
+
+  function formatearFechaAuditoria(valor) {
+    if (!valor) return '—';
+
+    const fecha = new Date(valor);
+
+    if (Number.isNaN(fecha.getTime())) {
+      return String(valor);
+    }
+
+    return fecha.toLocaleString('es-CL');
+  }
+
+
+  function formatearValorAuditoria(valor) {
+    if (valor === null || valor === undefined) {
+      return '—';
+    }
+
+    if (typeof valor === 'object') {
+      return JSON.stringify(valor);
+    }
+
+    return String(valor);
+  }
+
+
+  function crearCeldaAuditoria(valor) {
+    const celda = document.createElement('td');
+
+    celda.textContent = (
+      valor === null || valor === undefined
+        ? '—'
+        : String(valor)
+    );
+
+    return celda;
+  }
+
+
+  function obtenerFiltrosAuditoria() {
+    const parametros = new URLSearchParams();
+
+    const campos = {
+      fecha_desde: 'aud-fecha-desde',
+      fecha_hasta: 'aud-fecha-hasta',
+      usuario: 'aud-usuario',
+      calificacion: 'aud-calificacion',
+      accion: 'aud-accion'
+    };
+
+    Object.entries(campos).forEach(([parametro, id]) => {
+      const valor = document.getElementById(id).value.trim();
+
+      if (valor) {
+        parametros.set(parametro, valor);
+      }
+    });
+
+    parametros.set('pagina', paginaAuditoria);
+    parametros.set('por_pagina', porPaginaAuditoria);
+
+    return parametros.toString();
+  }
+
+
+  function actualizarPaginacionAuditoria() {
+    const totalPaginas = Math.max(
+      1,
+      Math.ceil(totalAuditoria / porPaginaAuditoria)
+    );
+
+    audPaginacion.textContent =
+      'Página ' + paginaAuditoria +
+      ' de ' + totalPaginas +
+      ' · Total: ' + totalAuditoria;
+
+    btnAudAnterior.disabled = paginaAuditoria <= 1;
+    btnAudSiguiente.disabled = paginaAuditoria >= totalPaginas;
+  }
+
+
+  async function cargarAuditoria() {
+    if (!accessToken || rolActual !== 'auditor') {
+      return;
+    }
+    const fechaDesde = document.getElementById('aud-fecha-desde').value;
+    const fechaHasta = document.getElementById('aud-fecha-hasta').value;
+
+    if (fechaDesde && fechaHasta && fechaDesde > fechaHasta) {
+      setMessage(
+        msgAuditoria,
+        'La fecha desde no puede ser posterior a la fecha hasta.',
+        'error'
+      );
+
+      return;
+    }
+
+    msgAuditoria.hidden = true;
+
+    btnAudBuscar.disabled = true;
+    btnAudAnterior.disabled = true;
+    btnAudSiguiente.disabled = true;
+
+    mostrarMensajeTablaAuditoria('Consultando bitácora...');
+
+    try {
+      const respuesta = await apiRequest(
+        '/api/auditoria/?' + obtenerFiltrosAuditoria(),
+        {},
+        true
+      );
+
+      if (
+        !respuesta ||
+        !Array.isArray(respuesta.resultados)
+      ) {
+        throw new Error(
+          'La API devolvió una respuesta de Auditoría inválida.'
+        );
+      }
+
+      totalAuditoria = Number(respuesta.total) || 0;
+      paginaAuditoria = Number(respuesta.pagina) || 1;
+
+      filasAuditoria.replaceChildren();
+
+      if (respuesta.resultados.length === 0) {
+        mostrarMensajeTablaAuditoria(
+          'No existen movimientos para los filtros seleccionados.'
+        );
+      } else {
+        respuesta.resultados.forEach(registro => {
+          const fila = document.createElement('tr');
+
+          const valores = [
+            formatearFechaAuditoria(registro.fecha_hora),
+            registro.usuario_id,
+            registro.accion,
+            registro.id_calificacion,
+            formatearValorAuditoria(registro.valor_anterior),
+            formatearValorAuditoria(registro.valor_nuevo)
+          ];
+
+          valores.forEach(valor => {
+            fila.appendChild(crearCeldaAuditoria(valor));
+          });
+
+          filasAuditoria.appendChild(fila);
+        });
+      }
+
+      actualizarPaginacionAuditoria();
+
+    } catch (error) {
+      mostrarMensajeTablaAuditoria(
+        'No fue posible consultar la bitácora.'
+      );
+
+      setMessage(
+        msgAuditoria,
+        error.message || 'Error consultando Auditoría.',
+        'error'
+      );
+
+    } finally {
+      btnAudBuscar.disabled = false;
+      }
+    }
+
+  btnAudBuscar.addEventListener('click', () => {
+    paginaAuditoria = 1;
+    cargarAuditoria();
+  });
+
+
+  btnAudLimpiar.addEventListener('click', () => {
+    [
+      'aud-fecha-desde',
+      'aud-fecha-hasta',
+      'aud-usuario',
+      'aud-calificacion',
+      'aud-accion'
+    ].forEach(id => {
+      document.getElementById(id).value = '';
+    });
+
+    paginaAuditoria = 1;
+    cargarAuditoria();
+  });
+
+
+  btnAudAnterior.addEventListener('click', () => {
+    if (paginaAuditoria > 1) {
+      paginaAuditoria--;
+      cargarAuditoria();
+    }
+  });
+
+
+  btnAudSiguiente.addEventListener('click', () => {
+    const totalPaginas = Math.ceil(
+      totalAuditoria / porPaginaAuditoria
+    );
+
+    if (paginaAuditoria < totalPaginas) {
+      paginaAuditoria++;
+      cargarAuditoria();
+    }
+  });
+
 </script>
 </body>
 </html>

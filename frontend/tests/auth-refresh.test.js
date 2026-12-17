@@ -94,8 +94,8 @@ test('rota ambos tokens y repite la petición original exactamente una vez', asy
 
   assert.equal(result.result, 'ok');
   assert.equal(calls.length, 3);
-  assert.equal(calls[0].url, 'http://localhost:8000/api/protected/');
-  assert.equal(calls[1].url, 'http://localhost:8000/api/auth/refresh/');
+  assert.equal(calls[0].url, 'http://127.0.0.1:8000/api/protected/');
+  assert.equal(calls[1].url, 'http://127.0.0.1:8000/api/auth/refresh/');
   assert.equal(calls[2].url, calls[0].url);
   assert.equal(calls[0].options.method, calls[2].options.method);
   assert.equal(calls[0].options.body, calls[2].options.body);

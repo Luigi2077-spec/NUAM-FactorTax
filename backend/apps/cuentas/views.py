@@ -138,6 +138,45 @@ class LoginProtegidoView(TokenObtainPairView):
 
         return respuesta
 
+class PerfilUsuarioView(APIView):
+    """
+    GET /api/auth/me/
+
+    Devuelve información básica del usuario autenticado.
+
+    No expone contraseñas, hashes ni tokens.
+    """
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        usuario = request.user
+
+        rol = getattr(
+            usuario,
+            "rol",
+            None,
+        )
+
+        if rol is None:
+            return Response(
+                {
+                    "detail": (
+                        "El usuario no tiene un rol asignado."
+                    ),
+                },
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        return Response(
+            {
+                "id": usuario.pk,
+                "email": usuario.email,
+                "nombre": usuario.nombre,
+                "rol": rol.nombre,
+            },
+            status=status.HTTP_200_OK,
+        )
 
 class LogoutView(APIView):
     """
