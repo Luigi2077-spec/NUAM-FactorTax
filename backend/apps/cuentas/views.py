@@ -156,6 +156,7 @@ class LoginProtegidoView(TokenObtainPairView):
 
         return respuesta
 
+
 class PerfilUsuarioView(APIView):
     """
     GET /api/auth/me/

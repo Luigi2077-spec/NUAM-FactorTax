@@ -791,7 +791,7 @@
   function configurarMenuPorRol(rol) {
   const nav = document.getElementById('nav');
 
-  const rolesPermitidos = ['corredor', 'auditor'];
+const rolesPermitidos = ['corredor', 'auditor', 'administrador'];
 
   if (!rolesPermitidos.includes(rol)) {
     nav.hidden = true;
@@ -1419,7 +1419,7 @@
     try {
       const filas = await apiRequest('/api/calificaciones/' + (query ? '?' + query : ''), {}, true);
       if (!filas.length) {
-        filaInformativa('No hay calificaciones para mostrar');
+        filaInformativa('No hay calificaciones con esos filtros.');
         return;
       }
       filasCalificaciones.replaceChildren();

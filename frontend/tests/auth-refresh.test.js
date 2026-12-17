@@ -8,8 +8,17 @@ const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
 
 test('el formulario limita correo a 254 y contraseña a 128 caracteres', () => {
-  assert.match(html, /<input id="u" type="email" maxlength="254"/);
-  assert.match(html, /<input id="p" type="password" maxlength="128"/);
+  const inputCorreo = html.match(/<input\b(?=[^>]*\bid="u")[^>]*>/);
+  const inputPassword = html.match(/<input\b(?=[^>]*\bid="p")[^>]*>/);
+
+  assert.ok(inputCorreo, 'No se encontró el campo de correo');
+  assert.ok(inputPassword, 'No se encontró el campo de contraseña');
+
+  assert.match(inputCorreo[0], /\btype="email"/);
+  assert.match(inputCorreo[0], /\bmaxlength="254"/);
+
+  assert.match(inputPassword[0], /\btype="password"/);
+  assert.match(inputPassword[0], /\bmaxlength="128"/);
 });
 
 class FakeElement {
