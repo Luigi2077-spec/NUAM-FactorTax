@@ -395,7 +395,7 @@ def test_cp_sec_09_persiste_descripcion_con_apostrofe(
                 [
                     _fila_factor(
                         secuencia="501",
-                        descripcion="=2+2",
+                        descripcion="=cmd|' /C calc'!A0",
                     ),
                 ],
             ),
@@ -453,12 +453,50 @@ def test_cp_sec_09_persiste_descripcion_con_apostrofe(
         )
     )
 
-    assert calificacion.descripcion == "'=2+2"
+    assert calificacion.descripcion == "'=cmd|' /C calc'!A0"
 
     registrar_mock.assert_called_once()
     eliminar_mock.assert_called_once_with(
         "token-formula"
     )
+
+
+def test_csv_utf8_con_bom_conserva_caracteres_espanoles(
+    monkeypatch,
+):
+    descripcion = "Descripción de Ñuñoa: acción y café"
+    contenido = b"\xef\xbb\xbf" + _csv(
+        "FACTOR",
+        [
+            _fila_factor(
+                secuencia="502",
+                descripcion=descripcion,
+            ),
+        ],
+    )
+    monkeypatch.setattr(
+        "apps.cargas.views._validar_fila",
+        lambda fila, tipo, usuario: {
+            "datos": fila,
+            "accion": "INSERTAR",
+        },
+    )
+    monkeypatch.setattr(
+        "apps.cargas.views._clave_fila",
+        lambda fila, usuario: fila["secuencia"],
+    )
+
+    filas = _leer_csv(
+        SimpleUploadedFile(
+            "descripcion_utf8.csv",
+            contenido,
+        ),
+        "FACTOR",
+        object(),
+    )
+
+    assert filas[0]["valida"] is True
+    assert filas[0]["datos"]["descripcion"] == descripcion
 
 
 @pytest.mark.django_db

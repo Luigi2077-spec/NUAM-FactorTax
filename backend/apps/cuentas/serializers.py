@@ -12,6 +12,7 @@ from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import serializers
 
 from apps.cuentas.models import Rol, Usuario
+from apps.cuentas.validators import MAXIMO_LONGITUD_PASSWORD
 
 
 class CrearUsuarioSerializer(serializers.Serializer):
@@ -19,7 +20,7 @@ class CrearUsuarioSerializer(serializers.Serializer):
     Valida los datos para crear un usuario nuevo.
     """
 
-    email = serializers.EmailField()
+    email = serializers.EmailField(max_length=254)
     rut = serializers.CharField(max_length=12)
     nombre = serializers.CharField(max_length=150)
 
@@ -29,6 +30,7 @@ class CrearUsuarioSerializer(serializers.Serializer):
     )
 
     password = serializers.CharField(
+        max_length=MAXIMO_LONGITUD_PASSWORD,
         write_only=True,
         trim_whitespace=False,
         allow_blank=False,
@@ -95,11 +97,13 @@ class CambiarPasswordSerializer(serializers.Serializer):
     """
 
     password_actual = serializers.CharField(
+        max_length=MAXIMO_LONGITUD_PASSWORD,
         write_only=True,
         trim_whitespace=False,
     )
 
     password_nueva = serializers.CharField(
+        max_length=MAXIMO_LONGITUD_PASSWORD,
         write_only=True,
         trim_whitespace=False,
     )

@@ -519,8 +519,27 @@
     <p class="descripcion">Ingresa con el correo y la contraseña de tu cuenta FactorTax.</p>
     <div class="tarjeta login-caja">
       <div class="grid-form" style="grid-template-columns: 1fr;">
-        <div><label for="u">Correo</label><input id="u" type="email" autocomplete="username" placeholder="Ej: corredor@correo.cl"></div>
-        <div><label for="p">Contraseña</label><input id="p" type="password" autocomplete="current-password" placeholder="********"></div>
+      <div>
+        <label for="u">Correo</label>
+        <input
+          id="u"
+          type="email"
+          maxlength="254"
+          autocomplete="username"
+          placeholder="Ej: corredor@correo.cl"
+        >
+      </div>
+
+      <div>
+        <label for="p">Contraseña</label>
+        <input
+          id="p"
+          type="password"
+          maxlength="128"
+          autocomplete="current-password"
+          placeholder="********"
+        >
+      </div>
       </div>
       <div class="acciones"><button class="btn" id="btn-login" type="button">Ingresar</button></div>
       <div id="login-msg" class="estado error" role="alert" aria-live="assertive" hidden></div>
