@@ -17,10 +17,16 @@ from apps.cuentas.views import (
     LogoutView,
     CrearUsuarioView,
     CambiarPasswordView,
+    PerfilUsuarioView,
 )
 
 
 urlpatterns = [
+    path(
+        "me/",
+        PerfilUsuarioView.as_view(),
+        name="auth-perfil",
+    ),
     path(
         "login/",
         LoginProtegidoView.as_view(),
