@@ -197,6 +197,7 @@ class PerfilUsuarioView(APIView):
             status=status.HTTP_200_OK,
         )
 
+
 class LogoutView(APIView):
     """
     Cierra la sesión invalidando el refresh token.
