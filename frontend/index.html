@@ -649,6 +649,20 @@
           <input id="archivo" type="file" accept=".csv">
         </div>
       </div>
+      <details class="guia-carga" open>
+        <summary>Guía rápida y plantillas</summary>
+        <div>
+          <p>Elige el tipo de carga y descarga su plantilla; conserva los encabezados y reemplaza la fila de ejemplo por datos de instrumentos inscritos que correspondan a tu carga. La plantilla de factores solo sirve para FACTOR y la de montos para MONTO.</p>
+          <p class="acciones">
+            <a class="btn secundario" href="plantillas/factores.csv" download="plantilla_factores.csv">Descargar plantilla de factores</a>
+            <a class="btn secundario" href="plantillas/montos.csv" download="plantilla_montos.csv">Descargar plantilla de montos</a>
+          </p>
+          <p>La propuesta actual del equipo indica CSV de texto UTF-8, encabezados, coma como separador y punto decimal; el parser también acepta UTF-8 con BOM. Usa <code>ejercicio, mercado, instrumento, secuencia, fecha_pago, descripcion, dividendo</code> y las 29 columnas <code>factor_8</code> a <code>factor_36</code> o <code>monto_8</code> a <code>monto_36</code>, según el tipo. La fecha debe ser <code>YYYY-MM-DD</code>; ejercicio y secuencia deben ser enteros no negativos. No agregues la corredora: se obtiene de la sesión autenticada.</p>
+          <p>Ejemplo de valores: <code>2026, Acciones, ABC-A, 1, 2026-06-15, Dividendo, 500000</code>. El instrumento debe existir e indicar el mercado y nemo correctos. Para FACTOR cada valor debe estar entre 0 y 1 y la suma de factor_8 a factor_16 no puede superar 1. Para MONTO usa valores no negativos y un total distinto de cero.</p>
+          <p><strong>Error de formato:</strong> se rechaza el archivo completo, por ejemplo si no es .csv, tiene firma ZIP, no es UTF-8 o le faltan columnas requeridas. <strong>Error por fila:</strong> solo esa fila queda marcada con el motivo; las demás filas válidas pueden continuar a confirmación.</p>
+          <p class="muted">El CSV de la plantilla incluye una fila de ejemplo ABC-A; reemplázala con un instrumento inscrito disponible en tu carga. Este formato refleja la propuesta actual del equipo y debe confirmarse internamente antes de tratarlo como definitivo.</p>
+        </div>
+      </details>
       <div class="acciones"><button class="btn secundario" id="btn-previsualizar">Previsualizar</button><button class="btn secundario" id="btn-formato" type="button">Ver formato</button><button class="btn secundario" id="btn-cancelar-carga" type="button">Cancelar</button></div>
       <pre id="formato-carga" class="estado" hidden style="white-space:pre-wrap;font-size:13px"></pre>
       <div id="msg-carga" class="estado" role="status" aria-live="polite" hidden></div>

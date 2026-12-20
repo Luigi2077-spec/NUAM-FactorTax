@@ -6,7 +6,7 @@
 **Depende de:** modelos de Benjamín (ya definidos), `calcular_factores` de `apps/calificaciones/motor.py` (ya existe) y permisos de Jorge (versión base ya existe).
 
 ## Formato del CSV (PROPUESTA: confirmar con el Scrum Master)
-UTF-8, separador coma, punto decimal, con encabezado. Columnas: `ejercicio, mercado, instrumento, secuencia, fecha_pago, descripcion, dividendo` y luego `factor_8 … factor_36` (carga de factores) o `monto_8 … monto_36` (carga de montos). `mercado` es el nombre ("Acciones"), `instrumento` el nemo ("ABC-A"). La corredora **nunca** viene en el archivo: sale del usuario autenticado. Hay archivos de ejemplo en `docs/ejemplos_csv/`.
+UTF-8, separador coma, punto decimal, con encabezado. Columnas: `ejercicio, mercado, instrumento, secuencia, fecha_pago, descripcion, dividendo` y luego `factor_8 … factor_36` (carga de factores) o `monto_8 … monto_36` (carga de montos). `mercado` es el nombre ("Acciones"), `instrumento` el nemo ("ABC-A"). La corredora **nunca** viene en el archivo: sale del usuario autenticado. Hay archivos de ejemplo en `docs/ejemplos_csv/` y plantillas para el flujo de carga en `frontend/plantillas/`. Esta especificación sigue siendo la propuesta del equipo pendiente de confirmación.
 
 ## Qué hay que construir
 1. **Previsualizar** `POST /api/cargas/previsualizar/` (archivo + tipo `FACTOR` o `MONTO`). **No guarda nada en PostgreSQL.** Valida y devuelve, por fila (la primera fila de datos es la 2): válida/error, motivo, y si haría *Insertar* (llave nueva) o *Actualizar* (llave existente). Guarda las filas validadas en **Redis** con un token y vencimiento de 30 minutos, y devuelve ese token.
