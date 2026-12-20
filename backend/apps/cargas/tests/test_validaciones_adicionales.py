@@ -5,6 +5,8 @@ Estas pruebas no utilizan Redis ni MongoDB reales.
 """
 
 from io import BytesIO
+from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import Mock
 
 import pytest
@@ -14,6 +16,10 @@ from rest_framework.test import APIClient
 from apps.calificaciones.models import (
     CalificacionTributaria,
     CatalogoFactor,
+)
+from apps.core.management.commands.seed_inicial import (
+    INSTRUMENTOS,
+    MERCADOS,
 )
 from apps.cargas.models import CargaArchivo
 from apps.cargas.servicios import (
@@ -196,6 +202,87 @@ def test_previsualizacion_no_guarda_en_postgresql(
     )
 
     guardar_mock.assert_called_once()
+
+
+@pytest.mark.parametrize(
+    ("tipo", "nombre_archivo"),
+    [
+        ("FACTOR", "factores.csv"),
+        ("MONTO", "montos.csv"),
+    ],
+)
+def test_plantilla_se_acepta_en_previsualizacion(
+    monkeypatch,
+    tipo,
+    nombre_archivo,
+):
+    usuario = SimpleNamespace(
+        is_authenticated=True,
+        rol=SimpleNamespace(nombre="corredor"),
+        corredor=SimpleNamespace(pk=1),
+        pk=1,
+    )
+    nombres_mercado = dict(MERCADOS)
+    instrumentos_sembrados = {
+        (nemo, nombres_mercado[codigo])
+        for nemo, codigo, _ in INSTRUMENTOS
+    }
+
+    class InstrumentosSembrados:
+        def select_related(self, *_):
+            return self
+
+        def get(self, **filters):
+            assert (
+                filters["nemo"],
+                filters["mercado__nombre__iexact"],
+            ) in instrumentos_sembrados
+            assert filters["inscrito"] is True
+            return SimpleNamespace(pk=1)
+
+    consulta_calificaciones = Mock()
+    consulta_calificaciones.objects.filter.return_value.exists.return_value = (
+        False
+    )
+    monkeypatch.setattr(
+        "apps.cargas.views.Instrumento.objects",
+        InstrumentosSembrados(),
+    )
+    monkeypatch.setattr(
+        "apps.cargas.views.CalificacionTributaria.objects",
+        consulta_calificaciones.objects,
+    )
+    monkeypatch.setattr(
+        "apps.cargas.views.guardar_previsualizacion",
+        Mock(return_value="token-plantilla"),
+    )
+    ruta_plantilla = (
+        Path(__file__).resolve().parents[4]
+        / "frontend"
+        / "plantillas"
+        / nombre_archivo
+    )
+    archivo = SimpleUploadedFile(
+        nombre_archivo,
+        ruta_plantilla.read_bytes(),
+        content_type="text/csv",
+    )
+    cliente = APIClient()
+    cliente.force_authenticate(user=usuario)
+
+    respuesta = cliente.post(
+        "/api/cargas/previsualizar/",
+        {
+            "tipo": tipo,
+            "archivo": archivo,
+        },
+        format="multipart",
+    )
+
+    assert respuesta.status_code == 200
+    assert respuesta.data["resumen"]["ok"] == 1
+    assert respuesta.data["resumen"]["con_error"] == 0
+    assert respuesta.data["filas"][0]["valida"] is True
 
 
 def test_archivo_mayor_de_10_mb_se_rechaza():
